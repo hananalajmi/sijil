@@ -59,7 +59,7 @@ export const sexOf = (p) => sexGuess(p).sex;
 export const SEX_LABEL = { f: "لجنة البنات", m: "لجنة البنين" };
 // المراجع حسب «العمل في اللجنة» المختار في القائمة (حتى لو كانت خبرة)؛ إن لم يُختر: الخبرة ورؤساء الأقسام مراجعون
 export const isReviewer = (p) => (p.role === "مراجع" ? true : p.role === "مصحح" ? false : p.cat === "expert" || p.cat === "head");
-const people = (d) => (d.rows || []).filter((p) => !p.excl && (p.name || "").trim() && p.role !== "مراقب"); // المراقبون لا يدخلون التوزيع
+const people = (d) => (d.rows || []).filter((p) => !p.excl && (p.name || "").trim() && p.role !== "مراقب" && p.cat !== "guide"); // المراقبون والموجهون لا يدخلون التوزيع
 const RANK = { head: 0, expert: 1, "": 2, new: 3 };
 
 // كل المواضع التي فيها اسم (لمعرفة المستخدم وغير الموزَّع)
@@ -159,7 +159,7 @@ export function distPanel(body, ed) {
   };
   const slot = (path, val, used) => { const p = people(ed.rec.data).find((x) => x.id === val); const kind = /\.r(\.|$)/.test(path) ? "r" : /\.c\./.test(path) ? "c" : "";
     return `<select data-slot="${path}" style="min-width:150px;font-weight:600;color:${p ? colorOf(p) : "inherit"}" aria-label="${kind === "r" ? "اختيار مراجع" : kind === "c" ? "اختيار مصحح" : "اختيار اسم"}">${opt(val, used, kind)}</select>`; };
-  const colorOf = (p) => ({ new: "#e00000", expert: "#00a03c", head: "#0050d0" })[p.cat] || "#000";
+  const colorOf = (p) => ({ new: "#e00000", expert: "#00a03c", head: "#0050d0", guide: "#7b1fa2" })[p.cat] || "#000";
 
   let guideList = [];
   // الفرز والتوزيع للمسؤول فقط (مدير الحسابات أو منشئة الملف)؛ الباقون يشاهدون ويطبعون

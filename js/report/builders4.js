@@ -293,11 +293,11 @@ export async function gradingForm(ctx) {
       : `<div>${esc(d.purpose || "")}</div>${d.topic ? `<div>بعنوان : <span class="gr-subj">${esc(d.topic).replace(/\n/g, "<br>")}</span></div>` : ""}${d.date || d.place ? `<div class="gr-dp">${d.date ? `يوم ${esc(dayName(d.date))} الموافق ${esc(fmtDateSlash(d.date))}` : ""}${d.date && d.place ? " — " : ""}${d.place ? `المكان : ${esc(d.place)}` : ""}</div>` : ""}`}
       <div>للعام الدراسي ${esc(yr[0] || "")}${yr[1] ? " / " + esc(yr[1]) : ""} م</div></div>
     <div class="gr-region"><b>المنطقة التعليمية:</b> ${blank ? "" : esc(d.region ?? ctx.guide?.region ?? "")}</div>`;
-  const COL = { std: "#000000", new: "#e00000", expert: "#00a03c", head: "#0050d0", ...(d.colors || {}) };
+  const COL = { std: "#000000", new: "#e00000", expert: "#00a03c", head: "#0050d0", guide: "#7b1fa2", ...(d.colors || {}) };
   // البنات ثم البنين ثم بدون اسم مدرسة، وعنوان لكل قسم
   const { sexGuess } = await import("../views/gradingDist.js");
   const sx = (p) => (sexGuess(p).sex === "m" ? "m" : "f");
-  const gOf = (p) => (p.role === "مراقب" ? "obs" : !String(p.school || "").trim() ? "none" : sx(p));
+  const gOf = (p) => (p.role === "مراقب" || p.cat === "guide" ? "obs" : !String(p.school || "").trim() ? "none" : sx(p));
   const ord = { obs: 0, f: 1, m: 2, none: 3 }, LBL = { obs: "المراقبون (الموجهون)", f: "البنات", m: "البنين", none: "بدون اسم مدرسة" };
   const sorted0 = blank || !isG ? rows0 : [...rows0].sort((a, b) => ord[gOf(a)] - ord[gOf(b)]);
   // «بدون اسم مدرسة» في صفحة مستقلة (فاصل صفحة؛ الهوامش وحدود الصفحة يضبطها التقسيم التلقائي للصفحات)
@@ -324,7 +324,7 @@ export async function gradingDist(ctx) {
   const all = Array.isArray(d.dists) && d.dists.length ? d.dists : [{ name: "", ...(d.dist || {}) }];
   const dist = { ...(all[Math.min(Number(ctx.distIdx) || 0, all.length - 1)] || {}) };
   const rows = new Map((d.rows || []).filter((p) => !p.excl).map((p) => [p.id, p]));
-  const COL = { std: "#000000", new: "#e00000", expert: "#00a03c", head: "#0050d0", ...(d.colors || {}) };
+  const COL = { std: "#000000", new: "#e00000", expert: "#00a03c", head: "#0050d0", guide: "#7b1fa2", ...(d.colors || {}) };
   const ok = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? c : "#000");
   const nm = (id) => { const p = rows.get(id); return p ? `<span style="color:${ok(p.color || COL[p.cat || "std"])}">${esc(p.name)}</span>` : ""; };
   const yr = String(ctx.rec.academic_year || "").split("-");

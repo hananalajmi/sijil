@@ -11,9 +11,9 @@ import { distPanel, sexOf, sexGuess } from "./gradingDist.js";
 
 const T = FORMS.grading;
 const rid = () => Math.random().toString(36).slice(2, 10);
-const CATS = [["", "⚫ معلم"], ["new", "🔴 معلم جديد"], ["expert", "🟢 معلم خبرة"], ["head", "🔵 رئيس قسم"]];
+const CATS = [["", "⚫ معلم"], ["new", "🔴 معلم جديد"], ["expert", "🟢 معلم خبرة"], ["head", "🔵 رئيس قسم"], ["guide", "🟣 موجه فني"]];
 // ألوان الفئات (تُغيَّر من القائمة وتُحفظ معها): يتلوّن السطر كله
-export const DEF_COLORS = { std: "#000000", new: "#e00000", expert: "#00a03c", head: "#0050d0" };
+export const DEF_COLORS = { std: "#000000", new: "#e00000", expert: "#00a03c", head: "#0050d0", guide: "#7b1fa2" };
 export const rowColor = (d, p) => (/^#[0-9a-f]{6}$/i.test(p?.color || "") ? p.color : colorOf(d, p?.cat));
 export const colorOf = (d, cat) => ({ ...DEF_COLORS, ...(d?.colors || {}) })[cat || "std"] || "#000000";
 const ROLES = ["مصحح", "مراجع", "مراقب"]; // المراقب (الموجهون) لا يدخل توزيع الطاولات
@@ -86,7 +86,7 @@ export async function gradingEditor(main, rec) {
         $("#gr-g", body).style.display = G_ ? "" : "none"; $("#gr-o", body).style.display = G_ ? "none" : ""; $$("[data-gonly]", body).forEach((e) => (e.style.display = G_ ? "" : "none"));
         $("#gr-lc", body).textContent = G_ ? "العمل في اللجنة" : (ed.rec.data.last_col || "التوقيع");
         // القائمة مقسومة: البنات، ثم البنين، ثم من بدون اسم مدرسة
-        const grpOf = (p) => (p.role === "مراقب" ? "obs" : !(p.school || "").trim() ? "none" : sexOf(p) === "m" ? "m" : "f");
+        const grpOf = (p) => (p.role === "مراقب" || p.cat === "guide" ? "obs" : !(p.school || "").trim() ? "none" : sexOf(p) === "m" ? "m" : "f");
         $("#gr-rows", body).innerHTML = rs.length ? [["obs", "المراقبون (الموجهون)"], ["f", "البنات"], ["m", "البنين"], ["none", "بدون اسم مدرسة"]].map(([g, l]) => { const list = rs.filter((p) => grpOf(p) === g); return !list.length ? "" : `<tr class="gr-sec"><td colspan="7" style="background:#eef2f8;font-weight:800;font-size:1.05em;padding:8px 10px">${l} (${list.length})</td></tr>` + list.map((p, i) => `<tr data-p="${p.id}" style="${p.excl ? "opacity:.5" : ""}"><td class="c-n">${i + 1}</td>
           <td>${p.by ? `<div class="hint" style="font-size:11px;margin-bottom:2px">أضافته: ${esc(p.by)}</div>` : ""}<input data-f="name" value="${esc(p.name || "")}" aria-label="الاسم ${i + 1}" style="min-width:170px;color:${rowColor(ed.rec.data, p)};font-weight:600"><select data-f="cat" aria-label="نوع المعلم ${i + 1}" style="display:block;margin-top:4px;width:100%;color:${rowColor(ed.rec.data, p)};font-weight:600">${CATS.map(([v, l]) => `<option value="${v}" ${(p.cat || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
           <td><div class="cid-wrap"><input data-f="civil_id" class="cid" dir="ltr" inputmode="numeric" maxlength="14" value="${esc(p.civil_id || "")}" aria-label="الرقم المدني ${i + 1}" placeholder="12 رقماً" style="color:${rowColor(ed.rec.data, p)}"><span class="cid-n"></span></div><input data-f="file_no" dir="ltr" inputmode="numeric" value="${esc(p.file_no || "")}" aria-label="رقم الملف ${i + 1}" placeholder="رقم الملف" style="margin-top:4px;width:100%"></td>
@@ -103,7 +103,7 @@ export async function gradingEditor(main, rec) {
             el.addEventListener(ev, () => {
               if (el.classList.contains("cid")) paintCivil(el);
               const f = el.dataset.f, val = f === "civil_id" ? normCivil(el.value) : el.value;
-              ed.change((x) => { const p = x.data.rows.find((y) => y.id === pid); if (p) p[f] = val; if (f === "excl" && val && p) p.role = ""; if (f === "cat" && p) { delete p.color; if (p.role !== "مراقب") p.role = val === "expert" || val === "head" ? "مراجع" : "مصحح"; } }, { immediate: el.tagName === "SELECT" });
+              ed.change((x) => { const p = x.data.rows.find((y) => y.id === pid); if (p) p[f] = val; if (f === "excl" && val && p) p.role = ""; if (f === "cat" && p) { delete p.color; p.role = val === "guide" ? "مراقب" : val === "expert" || val === "head" ? "مراجع" : "مصحح"; } }, { immediate: el.tagName === "SELECT" });
               if (el.tagName === "SELECT" && f !== "role") paint(); else count();
             });
           });
@@ -174,7 +174,7 @@ export async function gradingEditor(main, rec) {
         const names = await pr; if (!names) return;
         const add = [...new Set(names)].filter((n) => !have.has(n));
         if (!add.length) { toast("لم تُضف أسماء جديدة"); return; }
-        ed.change((x) => { x.data.rows = [...(x.data.rows || []).filter((p) => (p.name || "").trim()), ...add.map((n) => ({ id: rid(), name: n, civil_id: "", file_no: "", school: "التوجيه الفني", cat: "", role: "مراقب", excl: "", by: myName() }))]; }, { immediate: true });
+        ed.change((x) => { x.data.rows = [...(x.data.rows || []).filter((p) => (p.name || "").trim()), ...add.map((n) => ({ id: rid(), name: n, civil_id: "", file_no: "", school: "التوجيه الفني", cat: "guide", role: "مراقب", excl: "", by: myName() }))]; }, { immediate: true });
         paint(); toast(`أُضيف ${add.length} موجه/ة بصفة مراقب`);
       };
       $("#gr-revs", body).onclick = async () => {
