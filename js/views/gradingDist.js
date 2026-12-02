@@ -59,7 +59,7 @@ export const sexOf = (p) => sexGuess(p).sex;
 export const SEX_LABEL = { f: "لجنة البنات", m: "لجنة البنين" };
 // المراجع حسب «العمل في اللجنة» المختار في القائمة (حتى لو كانت خبرة)؛ إن لم يُختر: الخبرة ورؤساء الأقسام مراجعون
 export const isReviewer = (p) => (p.role === "مراجع" ? true : p.role === "مصحح" ? false : p.cat === "expert" || p.cat === "head");
-const people = (d) => (d.rows || []).filter((p) => !p.excl && (p.name || "").trim());
+const people = (d) => (d.rows || []).filter((p) => !p.excl && (p.name || "").trim() && p.role !== "مراقب"); // المراقبون لا يدخلون التوزيع
 const RANK = { head: 0, expert: 1, "": 2, new: 3 };
 
 // كل المواضع التي فيها اسم (لمعرفة المستخدم وغير الموزَّع)

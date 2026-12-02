@@ -297,8 +297,8 @@ export async function gradingForm(ctx) {
   // البنات ثم البنين ثم بدون اسم مدرسة، وعنوان لكل قسم
   const { sexGuess } = await import("../views/gradingDist.js");
   const sx = (p) => (sexGuess(p).sex === "m" ? "m" : "f");
-  const gOf = (p) => (!String(p.school || "").trim() ? "none" : sx(p));
-  const ord = { f: 0, m: 1, none: 2 }, LBL = { f: "البنات", m: "البنين", none: "بدون اسم مدرسة" };
+  const gOf = (p) => (p.role === "مراقب" ? "obs" : !String(p.school || "").trim() ? "none" : sx(p));
+  const ord = { obs: 0, f: 1, m: 2, none: 3 }, LBL = { obs: "المراقبون (الموجهون)", f: "البنات", m: "البنين", none: "بدون اسم مدرسة" };
   const sorted0 = blank || !isG ? rows0 : [...rows0].sort((a, b) => ord[gOf(a)] - ord[gOf(b)]);
   // «بدون اسم مدرسة» في صفحة مستقلة (فاصل صفحة؛ الهوامش وحدود الصفحة يضبطها التقسيم التلقائي للصفحات)
   const rowOf = (p) => `<tr class="gc-${p.cat || "std"}" style="color:${/^#[0-9a-f]{6}$/i.test(p.color || "") ? p.color : /^#[0-9a-f]{6}$/i.test(COL[p.cat || "std"] || "") ? COL[p.cat || "std"] : "#000"}"><td class="gr-name">${esc(p.name || "")}</td><td dir="ltr">${esc(p.civil_id || "")}</td><td dir="ltr">${esc(p.file_no || "")}</td><td>${esc(p.school || "")}</td><td>${esc(isG ? p.role || "" : p.note || "")}</td></tr>`;

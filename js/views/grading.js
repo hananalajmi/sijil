@@ -16,7 +16,7 @@ const CATS = [["", "⚫ معلم"], ["new", "🔴 معلم جديد"], ["expert"
 export const DEF_COLORS = { std: "#000000", new: "#e00000", expert: "#00a03c", head: "#0050d0" };
 export const rowColor = (d, p) => (/^#[0-9a-f]{6}$/i.test(p?.color || "") ? p.color : colorOf(d, p?.cat));
 export const colorOf = (d, cat) => ({ ...DEF_COLORS, ...(d?.colors || {}) })[cat || "std"] || "#000000";
-const ROLES = ["مصحح", "مراجع"];
+const ROLES = ["مصحح", "مراجع", "مراقب"]; // المراقب (الموجهون) لا يدخل توزيع الطاولات
 const EXCL = ["حالات خاصة", "غير ملتزمة بالحضور", "إحالة"];
 const schoolTitle = (id) => state.schools.find((s) => s.id === id)?.title || "";
 // اسم الموجه الذي أضاف الصف (يظهر في الشاشة فقط، لا في المطبوع)
@@ -63,7 +63,7 @@ export async function gradingEditor(main, rec) {
         ${field({ label: "المنطقة التعليمية", key: "region", value: d.region ?? (G().region || "الأحمدي") })}
       </div></section>
       <section class="panel"><div class="page-head" style="margin-bottom:6px"><h2>المعلمون</h2>
-        <div class="toolbar" style="margin:0"><button class="btn" id="gr-fill">من مدارسي المسجلة</button><label class="btn primary">رفع ميزانية / Excel<input type="file" id="gr-up" accept=".pdf,.docx,.xlsx,application/pdf" multiple hidden></label><button class="btn" id="gr-add">+ اسم</button><button class="btn" id="gr-revs" data-gonly>اختيار المراجعين</button><button class="btn" id="gr-xlsx">تصدير Excel</button></div></div>
+        <div class="toolbar" style="margin:0"><button class="btn" id="gr-fill">من مدارسي المسجلة</button><label class="btn primary">رفع ميزانية / Excel<input type="file" id="gr-up" accept=".pdf,.docx,.xlsx,application/pdf" multiple hidden></label><button class="btn" id="gr-add">+ اسم</button><button class="btn" id="gr-guides" data-gonly>+ الموجهات (مراقب)</button><button class="btn" id="gr-revs" data-gonly>اختيار المراجعين</button><button class="btn" id="gr-xlsx">تصدير Excel</button></div></div>
         <p class="hint" style="margin-top:0">المستبعدات لا يظهرن في النموذج المطبوع.</p>
         <div id="gr-count" class="hint" style="font-weight:600;margin:6px 0"></div>
         <div class="tbl-wrap"><table class="data gr-t"><thead><tr><th class="c-n">م</th><th>الاسم ونوع المعلم</th><th>الرقم المدني</th><th>مركز العمل</th><th id="gr-lc">العمل في اللجنة</th><th>استبعاد</th><th></th></tr></thead><tbody id="gr-rows"></tbody></table></div></section>`;
@@ -86,8 +86,8 @@ export async function gradingEditor(main, rec) {
         $("#gr-g", body).style.display = G_ ? "" : "none"; $("#gr-o", body).style.display = G_ ? "none" : ""; $$("[data-gonly]", body).forEach((e) => (e.style.display = G_ ? "" : "none"));
         $("#gr-lc", body).textContent = G_ ? "العمل في اللجنة" : (ed.rec.data.last_col || "التوقيع");
         // القائمة مقسومة: البنات، ثم البنين، ثم من بدون اسم مدرسة
-        const grpOf = (p) => (!(p.school || "").trim() ? "none" : sexOf(p) === "m" ? "m" : "f");
-        $("#gr-rows", body).innerHTML = rs.length ? [["f", "البنات"], ["m", "البنين"], ["none", "بدون اسم مدرسة"]].map(([g, l]) => { const list = rs.filter((p) => grpOf(p) === g); return !list.length ? "" : `<tr class="gr-sec"><td colspan="7" style="background:#eef2f8;font-weight:800;font-size:1.05em;padding:8px 10px">${l} (${list.length})</td></tr>` + list.map((p, i) => `<tr data-p="${p.id}" style="${p.excl ? "opacity:.5" : ""}"><td class="c-n">${i + 1}</td>
+        const grpOf = (p) => (p.role === "مراقب" ? "obs" : !(p.school || "").trim() ? "none" : sexOf(p) === "m" ? "m" : "f");
+        $("#gr-rows", body).innerHTML = rs.length ? [["obs", "المراقبون (الموجهون)"], ["f", "البنات"], ["m", "البنين"], ["none", "بدون اسم مدرسة"]].map(([g, l]) => { const list = rs.filter((p) => grpOf(p) === g); return !list.length ? "" : `<tr class="gr-sec"><td colspan="7" style="background:#eef2f8;font-weight:800;font-size:1.05em;padding:8px 10px">${l} (${list.length})</td></tr>` + list.map((p, i) => `<tr data-p="${p.id}" style="${p.excl ? "opacity:.5" : ""}"><td class="c-n">${i + 1}</td>
           <td>${p.by ? `<div class="hint" style="font-size:11px;margin-bottom:2px">أضافته: ${esc(p.by)}</div>` : ""}<input data-f="name" value="${esc(p.name || "")}" aria-label="الاسم ${i + 1}" style="min-width:170px;color:${rowColor(ed.rec.data, p)};font-weight:600"><select data-f="cat" aria-label="نوع المعلم ${i + 1}" style="display:block;margin-top:4px;width:100%;color:${rowColor(ed.rec.data, p)};font-weight:600">${CATS.map(([v, l]) => `<option value="${v}" ${(p.cat || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select></td>
           <td><div class="cid-wrap"><input data-f="civil_id" class="cid" dir="ltr" inputmode="numeric" maxlength="14" value="${esc(p.civil_id || "")}" aria-label="الرقم المدني ${i + 1}" placeholder="12 رقماً" style="color:${rowColor(ed.rec.data, p)}"><span class="cid-n"></span></div><input data-f="file_no" dir="ltr" inputmode="numeric" value="${esc(p.file_no || "")}" aria-label="رقم الملف ${i + 1}" placeholder="رقم الملف" style="margin-top:4px;width:100%"></td>
           <td><input data-f="school" value="${esc(p.school || "")}" aria-label="مركز العمل ${i + 1}" style="min-width:130px;color:${rowColor(ed.rec.data, p)}"><select data-f="sex" aria-label="بنات أو بنين ${i + 1}" style="display:block;margin-top:4px;width:100%"><option value="">${(() => { const g = sexGuess({ ...p, sex: "" }); return g.sex ? `${g.sex === "m" ? "بنين" : "بنات"} (${g.src === "name" ? "من الاسم" : "من المدرسة"})` : "— بنات/بنين —"; })()}</option><option value="f" ${p.sex === "f" ? "selected" : ""}>بنات</option><option value="m" ${p.sex === "m" ? "selected" : ""}>بنين</option></select></td>
@@ -103,7 +103,7 @@ export async function gradingEditor(main, rec) {
             el.addEventListener(ev, () => {
               if (el.classList.contains("cid")) paintCivil(el);
               const f = el.dataset.f, val = f === "civil_id" ? normCivil(el.value) : el.value;
-              ed.change((x) => { const p = x.data.rows.find((y) => y.id === pid); if (p) p[f] = val; if (f === "excl" && val && p) p.role = ""; if (f === "cat" && p) { delete p.color; p.role = val === "expert" || val === "head" ? "مراجع" : "مصحح"; } }, { immediate: el.tagName === "SELECT" });
+              ed.change((x) => { const p = x.data.rows.find((y) => y.id === pid); if (p) p[f] = val; if (f === "excl" && val && p) p.role = ""; if (f === "cat" && p) { delete p.color; if (p.role !== "مراقب") p.role = val === "expert" || val === "head" ? "مراجع" : "مصحح"; } }, { immediate: el.tagName === "SELECT" });
               if (el.tagName === "SELECT" && f !== "role") paint(); else count();
             });
           });
@@ -136,7 +136,7 @@ export async function gradingEditor(main, rec) {
           if (!pick.length) { toast("اختاري مدرسة واحدة على الأقل", "error"); return; }
         }
         const rs = rs0.filter((p) => pick.includes(sk(p)));
-        const ord = (p) => (p.role === "مراجع" ? 0 : p.role === "مصحح" ? 1 : 2);
+        const ord = (p) => (p.role === "مراقب" ? 0 : p.role === "مراجع" ? 1 : p.role === "مصحح" ? 2 : 3);
         const list = isG ? rs.map((p, i) => [p, i]).sort((a, b) => ord(a[0]) - ord(b[0]) || a[1] - b[1]).map(([p]) => p) : rs;
         const yr = String(ed.rec.academic_year || state.year || "").split("-");
         const title = isG ? `كشف تكاليف لجان التصحيح (مادة ${d.subject || T.subject}) الصف ${d.grade || T.grade}\nالفترة الدراسية ${d.period || ""}  العام الدراسي  ${yr[0] || ""} - ${yr[1] || ""} م`
@@ -161,8 +161,24 @@ export async function gradingEditor(main, rec) {
         const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         toast("صُدّر كشف Excel");
       };
+      // إضافة موجهات المادة بصفة «مراقب» (لا يدخلن توزيع الطاولات)
+      $("#gr-guides", body).onclick = async () => {
+        const { subjectGuides } = await import("./gradingDist.js");
+        const list = await subjectGuides(ed.rec.data.subject);
+        const have = new Set((ed.rec.data.rows || []).map((p) => (p.name || "").trim()));
+        const pr = modal({ title: "إضافة الموجهات (مراقب)", wide: true, body: `${list.length ? `<label style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input type="checkbox" id="gg-all"> <b>تحديد الكل</b></label>
+            <div id="gg-l" class="no-gender">${list.map((n) => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" value="${esc(n)}" ${have.has(n) ? "disabled" : ""}><span style="flex:1">${esc(n)}</span>${have.has(n) ? '<span class="pill">موجود</span>' : ""}</label>`).join("")}</div>` : `<p class="hint">لا توجد أسماء موجهين مسجلة لهذه المادة.</p>`}
+            <div class="f" style="margin-top:8px"><label for="gg-x">أسماء أخرى (كل اسم في سطر)</label><textarea id="gg-x" rows="3"></textarea></div>`,
+          actions: [{ label: "إلغاء", value: null }, { label: "إضافة", kind: "primary", value: (b) => [...$$("#gg-l input:checked:not(:disabled)", b).map((c) => c.value), ...String($("#gg-x", b).value || "").split("\n").map((x) => x.trim()).filter(Boolean)] }] });
+        const ga = $("#gg-all"); if (ga) ga.onchange = () => $$("#gg-l input:not(:disabled)").forEach((c) => (c.checked = ga.checked));
+        const names = await pr; if (!names) return;
+        const add = [...new Set(names)].filter((n) => !have.has(n));
+        if (!add.length) { toast("لم تُضف أسماء جديدة"); return; }
+        ed.change((x) => { x.data.rows = [...(x.data.rows || []).filter((p) => (p.name || "").trim()), ...add.map((n) => ({ id: rid(), name: n, civil_id: "", file_no: "", school: "التوجيه الفني", cat: "", role: "مراقب", excl: "", by: myName() }))]; }, { immediate: true });
+        paint(); toast(`أُضيف ${add.length} موجه/ة بصفة مراقب`);
+      };
       $("#gr-revs", body).onclick = async () => {
-        const rs = (ed.rec.data.rows || []).filter((p) => !p.excl && (p.name || "").trim());
+        const rs = (ed.rec.data.rows || []).filter((p) => !p.excl && (p.name || "").trim() && p.role !== "مراقب");
         if (!rs.length) { toast("أضيفي الأسماء أولاً", "error"); return; }
         const sorted = [...rs].sort((a, b) => (a.name || "").localeCompare(b.name || "", "ar"));
         const pr = modal({ title: "اختيار المراجعين", wide: true, body: `<p class="hint" style="margin-top:0">حدّدي المراجعات فقط؛ الباقيات يصرن «مصحح». ابحثي بالاسم:</p>
@@ -175,7 +191,7 @@ export async function gradingEditor(main, rec) {
         const q = $("#rv-q"); if (q) q.oninput = () => $$("#rv-l label").forEach((l) => (l.style.display = !q.value.trim() || l.dataset.n.includes(q.value.trim()) ? "" : "none"));
         const ids = await pr; if (!ids) return;
         const set = new Set(ids);
-        ed.change((x) => { x.data.rows.forEach((p) => { if (!p.excl && (p.name || "").trim()) p.role = set.has(p.id) ? "مراجع" : "مصحح"; }); }, { immediate: true });
+        ed.change((x) => { x.data.rows.forEach((p) => { if (!p.excl && (p.name || "").trim() && p.role !== "مراقب") p.role = set.has(p.id) ? "مراجع" : "مصحح"; }); }, { immediate: true });
         paint(); toast(`المراجعون: ${set.size} · المصححون: ${rs.length - set.size}`);
       };
       $("#gr-add", body).onclick = () => { const nid = rid(); ed.change((x) => { x.data.rows = [...(x.data.rows || []), { id: nid, name: "", civil_id: "", school: "", cat: "", role: "", excl: "", by: myName() }]; }, { immediate: true }); paint(); $(`tr[data-p="${nid}"] input`, body)?.focus(); };
