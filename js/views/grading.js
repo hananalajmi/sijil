@@ -181,7 +181,7 @@ export async function gradingEditor(main, rec) {
         const names = await pr; if (!names) return;
         const add = [...new Set(names)].filter((n) => !have.has(n));
         if (!add.length) { toast("لم تُضف أسماء جديدة"); return; }
-        ed.change((x) => { x.data.rows = [...(x.data.rows || []).filter((p) => (p.name || "").trim()), ...add.map((n) => ({ id: rid(), name: n, civil_id: "", file_no: "", school: "التوجيه الفني", cat: "guide", role: "مراقب", excl: "", by: myName() }))]; }, { immediate: true });
+        ed.change((x) => { x.data.rows = [...(x.data.rows || []).filter((p) => (p.name || "").trim()), ...add.map((n) => { const pv = prev.get(n) || [...prev.entries()].filter(([k]) => k.startsWith(n + " ") || n.startsWith(k + " ")).map(([, v]) => v).filter((v, _, arr) => arr.length === 1)[0] || {}; return { id: rid(), name: n, civil_id: normCivil(pv.civil_id || ""), file_no: pv.file_no || "", school: "التوجيه الفني", cat: "guide", role: "مراقب", excl: "", by: myName() }; })]; }, { immediate: true });
         paint(); toast(`أُضيف ${add.length} موجه/ة بصفة مراقب`);
       };
       $("#gr-revs", body).onclick = async () => {
