@@ -116,8 +116,26 @@ export async function gradingEditor(main, rec) {
       // كشف Excel (نفس كشف تكاليف لجان التصحيح): م، الاسم، الرقم المدني، الملف، المنطقة، العمل باللجنة، ملاحظات
       $("#gr-xlsx", body).onclick = async () => {
         const d = ed.rec.data, isG = isGradingPurpose(d);
-        const rs = (d.rows || []).filter((p) => !p.excl && (p.name || "").trim());
-        if (!rs.length) { toast("لا توجد أسماء للتصدير", "error"); return; }
+        const rs0 = (d.rows || []).filter((p) => !p.excl && (p.name || "").trim());
+        if (!rs0.length) { toast("لا توجد أسماء للتصدير", "error"); return; }
+        // اختيار المدارس المشمولة في الكشف
+        const sk = (p) => String(p.school || "").trim() || "بدون اسم مدرسة";
+        const schools = [...new Set(rs0.map(sk))].sort((a, b) => a.localeCompare(b, "ar"));
+        let pick = schools;
+        if (schools.length > 1) {
+          const pr = modal({ title: "تصدير Excel — اختيار المدارس", wide: true,
+            body: `<label style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><input type="checkbox" id="xs-all" checked> <b>كل المدارس</b></label>
+              <div id="xs-l" style="max-height:55vh;overflow:auto">${schools.map((sc) => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><input type="checkbox" value="${esc(sc)}" checked><span style="flex:1">${esc(sc)}</span><span class="hint">${rs0.filter((p) => sk(p) === sc).length}</span></label>`).join("")}</div>
+              <p class="hint" id="xs-n"></p>`,
+            actions: [{ label: "إلغاء", value: null }, { label: "تصدير", kind: "primary", value: (b) => $$("#xs-l input:checked", b).map((c) => c.value) }] });
+          const cnt = () => { const n = $("#xs-n"); if (n) n.textContent = `سيُصدَّر ${rs0.filter((p) => $$("#xs-l input:checked").map((c) => c.value).includes(sk(p))).length} اسم`; };
+          $$("#xs-l input").forEach((c) => (c.onchange = () => { const a = $("#xs-all"); if (a) a.checked = $$("#xs-l input").every((x) => x.checked); cnt(); }));
+          const al = $("#xs-all"); if (al) al.onchange = () => { $$("#xs-l input").forEach((c) => (c.checked = al.checked)); cnt(); };
+          cnt();
+          pick = await pr; if (!pick) return;
+          if (!pick.length) { toast("اختاري مدرسة واحدة على الأقل", "error"); return; }
+        }
+        const rs = rs0.filter((p) => pick.includes(sk(p)));
         const ord = (p) => (p.role === "مراجع" ? 0 : p.role === "مصحح" ? 1 : 2);
         const list = isG ? rs.map((p, i) => [p, i]).sort((a, b) => ord(a[0]) - ord(b[0]) || a[1] - b[1]).map(([p]) => p) : rs;
         const yr = String(ed.rec.academic_year || state.year || "").split("-");
