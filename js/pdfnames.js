@@ -175,7 +175,9 @@ export async function budgetPeople(file) {
       if (j > i && keys.some((x) => x !== k && x && R[j].t.includes(x))) break;
       const m = digits(R[j].raw).match(/(?<![\d])\d{6}(?![\d])/); if (m) { file_no = m[0]; break; }
     }
-    return { name: n, civil_id: hit ? hit.id || idBelow(R, i, keys.filter((x) => x !== k)) : "", file_no, head: !!hit && /رئيس/.test(hit.raw) };
+    // العمل في اللجنة إن كان مكتوباً في الصف (مثل كشف التكاليف: مراقب / مراجع / مصحح)
+    const role = !hit ? "" : /مراقب/.test(hit.raw) ? "مراقب" : /مراجع/.test(hit.raw) ? "مراجع" : /مصحح/.test(hit.raw) ? "مصحح" : "";
+    return { name: n, civil_id: hit ? hit.id || idBelow(R, i, keys.filter((x) => x !== k)) : "", file_no, role, head: !!hit && /رئيس/.test(hit.raw) };
   });
   return { school: schoolNameFromText(text), people };
 }
