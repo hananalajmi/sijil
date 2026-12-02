@@ -166,8 +166,16 @@ export async function budgetPeople(file) {
     let i = R.findIndex((r) => r.t.includes(k) && r.id);
     if (i < 0) i = R.findIndex((r) => r.t.includes(k));
     if (i < 0) i = R.findIndex((r) => r.t.includes(short));
+    // الاسم قد يلتف على سطرين في الجدول: نجرب أول كلمتين
+    if (i < 0 && k.split(" ").length > 2) { const two = k.split(" ").slice(0, 2).join(" "); i = R.findIndex((r) => r.t.includes(two) && (r.id || /معلم|رئيس/.test(r.t))); }
     const hit = R[i];
-    return { name: n, civil_id: hit ? hit.id || idBelow(R, i, keys.filter((x) => x !== k)) : "", head: !!hit && /رئيس/.test(hit.raw) };
+    // رقم الملف (6 أرقام) في سطر المعلمة أو الأسطر التي تحتها قبل المعلمة التالية
+    let file_no = "";
+    if (hit) for (let j = i; j <= i + 5 && j < R.length; j++) {
+      if (j > i && keys.some((x) => x !== k && x && R[j].t.includes(x))) break;
+      const m = digits(R[j].raw).match(/(?<![\d])\d{6}(?![\d])/); if (m) { file_no = m[0]; break; }
+    }
+    return { name: n, civil_id: hit ? hit.id || idBelow(R, i, keys.filter((x) => x !== k)) : "", file_no, head: !!hit && /رئيس/.test(hit.raw) };
   });
   return { school: schoolNameFromText(text), people };
 }
