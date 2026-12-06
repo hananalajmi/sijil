@@ -93,7 +93,8 @@ export async function examStatsContext({ year, term, examType, version }) {
   // العملي: مدرسة مدرسة، والصفوف والتواريخ تحت بعض (من المتابعات + الصفوف المدخلة يدوياً في صفحة الإحصائية)
   const byName = new Map();
   for (const [sid, exams] of bySchool) { const n = schoolById(sid)?.title || "بدون مدرسة"; byName.set(n, [...(byName.get(n) || []), ...exams]); }
-  const manual = examType === "practical" ? ((G().exam_manual || {})[`${year}|${term || ""}|practical`] || []).filter((m) => (m.school || "").trim() || m.grade || m.date) : [];
+  // الإدخال اليدوي: بطاقة لكل مدرسة فيها تاريخ كل صف (العاشر/الحادي عشر/الثاني عشر)؛ والصيغة القديمة (صف لكل سطر) مقبولة
+  const manual = examType === "practical" ? ((G().exam_manual || {})[`${year}|${term || ""}|practical`] || []).flatMap((m) => (m.dates ? Object.entries(m.dates).filter(([, d]) => d).map(([grade, date]) => ({ school: m.school, grade, date })) : [m])).filter((m) => (m.school || "").trim() || m.grade || m.date) : [];
   for (const m of manual) { const n = (m.school || "").trim() || "بدون مدرسة"; byName.set(n, [...(byName.get(n) || []), { id: null, grade: m.grade || "", date: m.date || "" }]); }
   const groups = [...byName].map(([school, exams]) => ({ school, exams: exams.sort((a, b) => (a.date || "").localeCompare(b.date || "")) })).sort((a, b) => a.school.localeCompare(b.school, "ar"));
   const fem = version === "st-theory-2526";

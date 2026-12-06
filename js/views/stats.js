@@ -75,40 +75,46 @@ export default async function view(main, { name, params }) {
   if (examType === "practical") manualPractical(main, term, () => view(main, { name, params: { ...params, term } }));
 }
 
-// إدخال يدوي لإحصائية العملي: صفوف ورا بعض (المدرسة، الصف، التاريخ)، تُحفظ في بياناتك وتظهر في الإحصائية والطباعة
+// إدخال يدوي لإحصائية العملي (مثل ورقة التعبئة): بطاقة لكل مدرسة — المدرسة، ثم لكل صف (العاشر / الحادي عشر / الثاني عشر) اليوم والتاريخ.
+// تُحفظ في بياناتك وتظهر في الإحصائية والطباعة مدرسة مدرسة
 function manualPractical(main, term, rerender) {
   const key = `${state.year}|${term || ""}|practical`;
   const all = () => ({ ...(G().exam_manual || {}) });
-  let rows = (all()[key] || []).map((r) => ({ ...r }));
+  const GR = ["العاشر", "الحادي عشر", "الثاني عشر"];
   const rid = () => Math.random().toString(36).slice(2, 10);
+  // تحويل الصيغة القديمة (صف لكل سطر) إلى بطاقات مدارس
+  let cards = [];
+  for (const r of all()[key] || []) {
+    if (r.dates) { cards.push({ id: r.id || rid(), school: r.school || "", dates: { ...r.dates } }); continue; }
+    let c = cards.find((x) => x.school === (r.school || "") && !(x.dates[r.grade]));
+    if (!c) { c = { id: rid(), school: r.school || "", dates: {} }; cards.push(c); }
+    if (r.grade) c.dates[r.grade] = r.date || ""; else if (r.date) c.dates[GR[0]] ||= r.date;
+  }
   const schools = state.schools.map((s) => s.title).filter(Boolean);
-  const grades = opts("grades");
   const box = document.createElement("section");
   box.className = "panel"; box.style.marginTop = "14px";
   main.querySelector(".container").insertBefore(box, main.querySelector(".container > .tbl-wrap, .container > .empty"));
   let timer = null;
-  const save = (now) => { clearTimeout(timer); const go2 = async () => { const a = all(); a[key] = rows.filter((r) => (r.school || "").trim() || r.grade || r.date); await setGuideData("exam_manual", a); }; if (now) return go2(); timer = setTimeout(go2, 600); };
+  const save = (now) => { clearTimeout(timer); const run = async () => { const a = all(); a[key] = cards.filter((c) => (c.school || "").trim() || Object.values(c.dates).some(Boolean)); await setGuideData("exam_manual", a); }; if (now) return run(); timer = setTimeout(run, 600); };
   const paint = () => {
-    box.innerHTML = `<div class="page-head" style="margin-bottom:6px"><h2>إدخال يدوي</h2><div class="toolbar" style="margin:0"><button class="btn primary" id="mp-add">+ صف</button><button class="btn" id="mp-done">تحديث الإحصائية</button></div></div>
-      <p class="hint" style="margin-top:0">عبّي الصفوف ورا بعض: المدرسة ثم الصف ثم التاريخ. «+ صف» يكرر المدرسة نفسها عشان تكملين صفوفها. تنضاف للإحصائية مع المتابعات المسجلة.</p>
+    box.innerHTML = `<div class="page-head" style="margin-bottom:6px"><h2>تعبئة المدارس</h2><div class="toolbar" style="margin:0"><button class="btn primary" id="mp-add">+ مدرسة</button><button class="btn" id="mp-done">تحديث الإحصائية</button></div></div>
+      <p class="hint" style="margin-top:0">لكل مدرسة: اكتبي اسمها، ثم تاريخ امتحان كل صف (اليوم يطلع تلقائياً). اتركي الصف فارغاً إن لم يُتابَع.</p>
       <datalist id="mp-sch">${schools.map((s) => `<option value="${esc(s)}">`).join("")}</datalist>
-      ${rows.length ? `<div class="tbl-wrap"><table class="data"><thead><tr><th>م</th><th>المدرسة</th><th>الصف</th><th>التاريخ</th><th></th></tr></thead><tbody>
-      ${rows.map((r, i) => `<tr data-r="${r.id}"><td>${i + 1}</td><td><input data-k="school" list="mp-sch" value="${esc(r.school || "")}" placeholder="اسم المدرسة" style="min-width:180px"></td>
-        <td><select data-k="grade"><option value="">—</option>${grades.map((g) => `<option ${g === r.grade ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></td>
-        <td><input data-k="date" type="date" value="${esc(r.date || "")}"></td><td><button class="btn small ghost" data-x style="color:var(--bad)" aria-label="حذف">✕</button></td></tr>`).join("")}
-      </tbody></table></div>` : `<p class="hint">لا توجد صفوف — اضغطي «+ صف».</p>`}`;
-    $$("tr[data-r]", box).forEach((tr) => {
-      const r = rows.find((x) => x.id === tr.dataset.r);
-      $$("[data-k]", tr).forEach((el) => (el.oninput = el.onchange = () => { r[el.dataset.k] = el.value; save(); }));
-      $("[data-x]", tr).onclick = () => { rows = rows.filter((x) => x !== r); save(true); paint(); };
+      ${cards.length ? cards.map((c, ci) => `<div class="panel" data-c="${c.id}" style="padding:10px;margin:8px 0">
+        <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>${ci + 1}.</b><label style="width:auto;margin:0"><b>المدرسة</b></label><input data-k="school" list="mp-sch" value="${esc(c.school || "")}" placeholder="اسم المدرسة" style="flex:1;min-width:180px"><button class="btn small ghost" data-x style="color:var(--bad)">حذف المدرسة</button></div>
+        ${GR.map((g) => `<div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;padding-inline-start:18px">
+          <b style="flex-basis:100%">- الصف ${esc(g)}</b>
+          <span class="hint">اليوم</span><span data-day="${esc(g)}" style="min-width:70px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;text-align:center">${c.dates[g] ? esc(dayName(c.dates[g])) : "—"}</span>
+          <span class="hint">التاريخ</span><input data-g="${esc(g)}" type="date" value="${esc(c.dates[g] || "")}"></div>`).join("")}
+      </div>`).join("") : `<p class="hint">لا توجد مدارس — اضغطي «+ مدرسة».</p>`}`;
+    $$("[data-c]", box).forEach((el) => {
+      const c = cards.find((x) => x.id === el.dataset.c);
+      $("[data-k=school]", el).oninput = (e) => { c.school = e.target.value; save(); };
+      $$("[data-g]", el).forEach((inp) => (inp.onchange = inp.oninput = () => { c.dates[inp.dataset.g] = inp.value; const d = el.querySelector(`[data-day="${inp.dataset.g}"]`); if (d) d.textContent = inp.value ? dayName(inp.value) : "—"; save(); }));
+      $("[data-x]", el).onclick = () => { cards = cards.filter((x) => x !== c); save(true); paint(); };
     });
-    $("#mp-add", box).onclick = () => {
-      const last = rows[rows.length - 1];
-      const nd = last?.date ? new Date(new Date(last.date).getTime() + 86400000).toISOString().slice(0, 10) : "";
-      rows.push({ id: rid(), school: last?.school || "", grade: "", date: nd });
-      paint(); const inp = $$("tr[data-r]", box).pop()?.querySelector(last?.school ? "[data-k=grade]" : "[data-k=school]"); inp?.focus();
-    };
-    $("#mp-done", box).onclick = async () => { await save(true); toast("حُفظت الصفوف"); rerender(); };
+    $("#mp-add", box).onclick = () => { cards.push({ id: rid(), school: "", dates: {} }); paint(); $$("[data-c]", box).pop()?.querySelector("[data-k=school]")?.focus(); };
+    $("#mp-done", box).onclick = async () => { await save(true); toast("حُفظت"); rerender(); };
   };
   paint();
 }
