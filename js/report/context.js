@@ -90,8 +90,10 @@ export async function examStatsContext({ year, term, examType, version }) {
     for (let i = 0; i < exams.length; i += 3) rows.push({ school: schoolById(sid)?.title || "بدون مدرسة", exams: exams.slice(i, i + 3) });
   }
   rows.sort((a, b) => a.school.localeCompare(b.school, "ar"));
+  // العملي: مدرسة مدرسة، والصفوف والتواريخ تحت بعض
+  const groups = [...bySchool].map(([sid, exams]) => ({ school: schoolById(sid)?.title || "بدون مدرسة", exams })).sort((a, b) => a.school.localeCompare(b.school, "ar"));
   const fem = version === "st-theory-2526";
-  return { kind: "stats_exams", examType, version, year, term, termWord: termWord(term, fem), guide: guideCtx(), rows, total: list.length };
+  return { kind: "stats_exams", examType, version, year, term, termWord: termWord(term, fem), guide: guideCtx(), rows, groups, vertical: examType === "practical", total: list.length };
 }
 
 /* ---------------- الإنجازات الأسبوعية: صفوف تلقائية من زيارات الأسبوع ----------------
