@@ -296,6 +296,7 @@ export const HEAD_LOGOS = {
   teacher_visit: { label: "زيارة المعلم", r: "ministry_small", c: "", l: "directorate" },
   school_visit: { label: "زيارة المدرسة", r: "ministry", c: "new_kuwait", l: "directorate" },
   stats: { label: "الإحصائيات", r: "stats_r", c: "stats_c", l: "stats_l" },
+  stats_practical: { label: "إحصائية الامتحان العملي", r: "stats_r", c: "", l: "stats_l" }, // بدون شعار الوسط («الكويت…»)
   department: { label: "بيانات الأقسام العلمية", r: "dep_r", c: "", l: "dep_l" },
   weekly_report: { label: "التقرير الأسبوعي", r: "science_guidance", c: "", l: "ministry_color" },
   monthly_achievements: { label: "الإنجازات الشهرية", r: "science_guidance", c: "ministry_color", l: "region" },

@@ -160,7 +160,7 @@ export async function schoolVisit(ctx) {
 /* ============================== الإحصائيات ============================== */
 async function statsFrame(ctx, title) {
   // ثلاثة شعارات: يمين ووسط ويسار (تُستبدل من الإعدادات)
-  const header = logoRow(await headLogos(ctx, "stats"), "st-logos");
+  const header = logoRow(await headLogos(ctx, ctx.kind === "stats_exams" && ctx.examType === "practical" ? "stats_practical" : "stats"), "st-logos");
   const identity = `<div class="st-titles"><div class="st-t1">${esc(title)}</div><div class="st-t1">للعام الدراسي${esc(yearLabel(ctx.year))} م</div>
       <div class="st-stars">*******************************</div>
       <div class="st-l"><b>المرحلة :</b> ${val(ctx.guide?.stage) || "................."}</div>
