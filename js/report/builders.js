@@ -158,10 +158,10 @@ export async function schoolVisit(ctx) {
 }
 
 /* ============================== الإحصائيات ============================== */
-async function statsFrame(ctx, title) {
+async function statsFrame(ctx, title, opt = {}) {
   // ثلاثة شعارات: يمين ووسط ويسار (تُستبدل من الإعدادات)
   const header = logoRow(await headLogos(ctx, ctx.kind === "stats_exams" && ctx.examType === "practical" ? "stats_practical" : "stats"), "st-logos");
-  const identity = `<div class="st-titles"><div class="st-t1">${esc(title)}</div><div class="st-t1">للعام الدراسي${esc(yearLabel(ctx.year))} م</div>
+  const identity = `<div class="st-titles"><div class="st-t1">${esc(title)}</div><div class="st-t1">للعام الدراسي${opt.yearSlash ? " " + esc(String(ctx.year || "").replace("-", "/")) : esc(yearLabel(ctx.year))} م</div>
       <div class="st-stars">*******************************</div>
       <div class="st-l"><b>المرحلة :</b> ${val(ctx.guide?.stage) || "................."}</div>
       <div class="st-l"><b>اسم الموجه الفني :</b> <span class="st-red">${val(ctx.guide?.full_name) || "..................."}</span> <span class="gap"></span><b>التخصص:</b> <span class="st-red">${val(ctx.guide?.subject) || "..............."}</span></div></div>`;
@@ -193,8 +193,8 @@ export async function statsVisits(ctx) {
 }
 export async function statsExams(ctx) {
   const v = STATS[ctx.examType].versions.find((x) => x.id === ctx.version) || STATS[ctx.examType].versions[0];
-  const f = await statsFrame(ctx, v.title(ctx.termWord));
-  if (ctx.vertical) {
+  const f = await statsFrame(ctx, v.title(ctx.termWord), v);
+  if (ctx.vertical && ctx.examType !== "practical") {
     // مدرسة مدرسة: اسم المدرسة في أول صف من صفوفها، ثم الصف والتاريخ تحت بعض
     const thead = `<tr><th class="c-n">م</th><th>المدرسة</th><th>امتحان الصف</th><th>اليوم والتاريخ</th></tr>`;
     const rows = [];
@@ -203,10 +203,14 @@ export async function statsExams(ctx) {
     const colgroup = `<colgroup><col style="width:12mm"><col style="width:40%"><col style="width:22%"><col></colgroup>`;
     return { orientation: "portrait", cls: "t-st", ...f, blocks: [{ table: { cls: "grid st-table st-v", colgroup, thead, rows } }] };
   }
-  const thead = `<tr><th class="c-n">م</th><th>المدرسة</th><th>امتحان الصف</th><th>اليوم والتاريخ</th><th>امتحان الصف</th><th>اليوم والتاريخ</th><th>امتحان الصف</th><th>اليوم والتاريخ</th></tr>`;
-  const rows = ctx.rows.map((r, i) => `<tr><td>${i + 1}</td><td>${val(r.school)}</td>${[0, 1, 2].map((k) => {
+  const eh = v.dashes ? "امتحان الصف<br>-------------" : "امتحان الصف";
+  const thead = `<tr><th class="c-n">م</th><th>المدرسة</th><th>${eh}</th><th>اليوم والتاريخ</th><th>${eh}</th><th>اليوم والتاريخ</th><th>${eh}</th><th>اليوم والتاريخ</th></tr>`;
+  // العملي: من المجموعات (المتابعات + التعبئة اليدوية)، كل مدرسة في صف (وإن زادت عن 3 تكمل في صف تالٍ)
+  const src = ctx.examType === "practical" && ctx.groups ? ctx.groups.flatMap((g) => { const out = []; for (let i = 0; i < Math.max(1, g.exams.length); i += 3) out.push({ school: g.school, exams: g.exams.slice(i, i + 3) }); return out; }) : ctx.rows;
+  const rows = src.map((r, i) => `<tr><td>${i + 1}</td><td>${val(r.school)}</td>${[0, 1, 2].map((k) => {
     const e = r.exams[k]; return e ? `<td>${val(e.grade)}</td><td>${val(dayName(e.date))} ${val(fmtDate(e.date))}</td>` : "<td></td><td></td>"; }).join("")}</tr>`);
-  if (!rows.length) rows.push(`<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`);
+  const minRows = v.dashes ? 5 : 1;
+  while (rows.length < minRows) rows.push(`<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`);
   const colgroup = `<colgroup><col style="width:9mm"><col style="width:22%">${'<col style="width:9%"><col>'.repeat(3)}</colgroup>`;
   return { orientation: "landscape", cls: "t-st", ...f, blocks: [{ table: { cls: "grid st-table", colgroup, thead, rows } }] };
 }
