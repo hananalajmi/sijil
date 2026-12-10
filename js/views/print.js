@@ -28,8 +28,10 @@ async function monthlyContext(rec) {
 
 // يحدد التقرير المطلوب ويعيد [السياق، اسم الملف، رابط الرجوع، السجل]
 export async function resolveReport(id, params) {
-  if (id === "stats-visits") return [await visitStatsContext({ year: params.year || state.year, term: params.term, school: params.school || "" }), "إحصائية زيارات المعلمين", "#/stats-visits", null];
-  if (id === "stats-exams") return [await examStatsContext({ year: params.year || state.year, term: params.term, examType: params.type, version: params.version }), params.type === "practical" ? "إحصائية الامتحان العملي" : "إحصائية الامتحان النظري", `#/stats-${params.type}`, null];
+  // الإحصائيات: اسم الموجه المرسل في اسم الملف (يُرى من الخارج عند الإرسال)
+  const withGuide = (t) => { const gn = String(G().full_name || "").trim(); return gn ? `${t} - أ. ${gn}` : t; };
+  if (id === "stats-visits") return [await visitStatsContext({ year: params.year || state.year, term: params.term, school: params.school || "" }), withGuide("إحصائية زيارات المعلمين"), "#/stats-visits", null];
+  if (id === "stats-exams") return [await examStatsContext({ year: params.year || state.year, term: params.term, examType: params.type, version: params.version }), withGuide(params.type === "practical" ? "إحصائية الامتحان العملي" : "إحصائية الامتحان النظري"), `#/stats-${params.type}`, null];
   if (id === "wp-collect") { const { collectCtx } = await import("./wplanCollect.js"); const c = await collectCtx(params.week, params.stage || ""); c.view = params.view || "";
     return [c, params.view === "pre" ? `الخطة القبلية ${c.stage}` : params.view === "prepost" ? `الخطة القبلية والبعدية ${c.stage}` : "تجميع الخطط الأسبوعية", "#/wplan-collect?week=" + (params.week || ""), null]; }
   if (id === "wp-final") { const { finalCtx } = await import("./wplanFinal.js"); const c = await finalCtx(params.week); c.view = params.view || "pre";
