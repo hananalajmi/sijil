@@ -51,7 +51,7 @@ export async function sharedAchievements(ctx) {
         const sub = part.sub ? `<div class="sa-sub">- ${esc(part.sub)}</div>` : "";
         parts.push({ group: { cls: "sa-bul", head: `<div class="sa-gh">${withHead("")}${sub}</div>`, items: items.length ? items : [`<div class="sa-li"><span class="sa-dash">-</span><span>&nbsp;</span></div>`] } });
       } else if (part.type === "table") {
-        const rows0 = (d[part.key] || []).filter((r) => filledRow(part, r));
+        const rows0 = (d[part.key] || []).filter((r) => filledRow(part, r)).map((r, i) => [r, i]).sort(([x, i], [y, j]) => (x.date ? 0 : 1) - (y.date ? 0 : 1) || (x.date || "").localeCompare(y.date || "") || i - j).map(([r]) => r); // حسب التاريخ
         const rows = [];
         for (const [i, r] of (rows0.length ? rows0 : [{}]).entries()) {
           const cells = part.cols.map(([c]) => `<td class="${c === "date" ? "c-date" : c === "task" ? "tl" : ""}">${c === "date" ? dateTxt(r) : nlbr(r[c])}</td>`).join("");

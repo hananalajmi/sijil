@@ -71,8 +71,10 @@ export default async function (main, { id, params }) {
     const photoBox = (part, r) => `<td class="sa-ph-cell"><div class="sa-ph" data-key="${part.key}" data-id="${r.id}">
         ${(r.photos || []).map((pid) => `<div class="sa-th" data-pid="${pid}"><img alt=""><button type="button" class="sa-x" aria-label="إزالة الصورة">✕</button></div>`).join("")}
         ${(r.photos || []).length < SHARED_ACH.maxPhotos ? `<label class="sa-add" title="إضافة صورة (حتى ${SHARED_ACH.maxPhotos})">＋ صورة<input type="file" accept="image/*" multiple hidden></label>` : ""}</div></td>`;
+    // ترتيب الصفوف حسب التاريخ (الأقدم أولاً، وبدون تاريخ في الأخير) — للعرض فقط
+    const byDate = (a) => a.map((r, i) => [r, i]).sort(([x, i], [y, j]) => (x.date ? 0 : 1) - (y.date ? 0 : 1) || (x.date || "").localeCompare(y.date || "") || i - j).map(([r]) => r);
     const tableEditor = (part) => `<div class="tbl-wrap"><table class="data sa-t" data-tkey="${part.key}"><thead><tr><th class="c-n">م</th>${part.cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}${part.photos ? "<th>الصور</th>" : ""}<th></th></tr></thead><tbody>
-      ${(d[part.key] || []).map((r, i) => `<tr data-id="${r.id}"><td>${i + 1}</td>${part.cols.map((c) => cellInput(part, r, c)).join("")}${part.photos ? photoBox(part, r) : ""}<td><button class="btn small ghost" data-del aria-label="حذف الصف">✕</button></td></tr>`).join("")
+      ${(part.cols.some(([c]) => c === "date") ? byDate(d[part.key] || []) : (d[part.key] || [])).map((r, i) => `<tr data-id="${r.id}"><td>${i + 1}</td>${part.cols.map((c) => cellInput(part, r, c)).join("")}${part.photos ? photoBox(part, r) : ""}<td><button class="btn small ghost" data-del aria-label="حذف الصف">✕</button></td></tr>`).join("")
         || `<tr><td colspan="${part.cols.length + (part.photos ? 3 : 2)}" class="hint">لا توجد صفوف بعد.</td></tr>`}</tbody></table></div>
       <button class="btn small" data-addr="${part.key}">+ صف</button>`;
 
@@ -136,7 +138,7 @@ export default async function (main, { id, params }) {
       const key = tbl.dataset.tkey;
       $$("tbody tr[data-id]", tbl).forEach((tr) => {
         const rid = tr.dataset.id;
-        $$("[data-f]", tr).forEach((el) => el.addEventListener(el.type === "date" ? "change" : "input", () => setIn(key, rid, el.dataset.f, el.value)));
+        $$("[data-f]", tr).forEach((el) => el.addEventListener(el.type === "date" ? "change" : "input", () => { setIn(key, rid, el.dataset.f, el.value, el.dataset.f === "date" ? { immediate: true } : undefined); if (el.dataset.f === "date") ed.redraw(); }));
         tr.querySelector("[data-del]").onclick = async () => {
           if (!(await confirmBox("حذف الصف", "سيُحذف الصف من الملف المشترك لكل الموجهين.", "حذف", true))) return;
           ed.change((x) => (x.data[key] = (x.data[key] || []).filter((y) => y.id !== rid)), { immediate: true }); ed.redraw();
