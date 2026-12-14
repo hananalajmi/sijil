@@ -78,7 +78,7 @@ export default async function (main, { id, params }) {
 
     body.innerHTML = `
       <section class="panel sa-top"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:center">
-        <span class="pill acc">${recSec ? "ملف قسم: " + esc(recSec.name) : "ملف مشترك بين الموجهين"}</span>${canFill ? "" : '<span class="pill">للاطلاع فقط</span>'}<b>شهر ${esc(mLabel(d.month))}</b>
+        <span class="pill acc">${recSec ? "ملف قسم: " + esc(recSec.name) : "ملف مشترك بين الموجهين"}</span>${canFill ? "" : '<span class="pill">للاطلاع فقط</span>'}<label for="sa-month" style="width:auto;margin:0"><b>الشهر</b></label><input type="month" id="sa-month" value="${esc(d.month || "")}" style="width:auto"><b>${esc(mLabel(d.month))}</b>
         <span class="hint">أي تعديل يظهر للجميع، وتُدمج التعديلات المتزامنة تلقائياً. سجل العمليات يبيّن من عدّل ومتى.</span></div>
         <div class="form" style="margin-top:12px">
           <div class="f"><label for="sa-stage">المرحلة</label><input id="sa-stage" data-path="stage" value="${esc(d.stage || "")}"></div>
@@ -92,6 +92,16 @@ export default async function (main, { id, params }) {
           ? `${p.sub ? `<h3 class="sa-sub">${esc(p.sub)}</h3>` : ""}${bulletEditor(p)}`
           : `<h3 class="sa-sub">${esc(p.head)}${p.note ? ` <small class="sa-note">${esc(p.note)}</small>` : ""}</h3>${tableEditor(p)}`).join('<div class="sa-gap"></div>')}</section>`).join("")}
       <datalist id="sa-names">${[...new Set(colleagues)].map((n) => `<option value="${esc(n)}">`).join("")}</datalist>`;
+
+    // تغيير شهر الملف (لا يُسمح إن كان للشهر الجديد ملف آخر للقسم نفسه)
+    $("#sa-month", body).onchange = async (e) => {
+      const m = e.target.value; if (!m || m === ed.rec.data.month) return;
+      const dup = (await api.list({ kind: KIND }).catch(() => [])).find((r) => r.id !== ed.rec.id && r.data?.month === m && (r.section_id || null) === (ed.rec.section_id || null));
+      if (dup) { toast(`يوجد ملف لشهر ${mLabel(m)} — افتحيه من قائمة الإنجازات الشهرية`, "error"); e.target.value = ed.rec.data.month || ""; return; }
+      ed.change((x) => { x.data.month = m; x.record_date = m + "-01"; x.academic_year = academicYearOf(m + "-01"); x.title = `إنجازات ${mLabel(m)}${recSec ? " — " + recSec.name : ""}`; }, { immediate: true });
+      toast(`صار الملف لشهر ${mLabel(m)}`); ed.rerender?.();
+      const lbl = e.target.nextElementSibling; if (lbl) lbl.textContent = mLabel(m);
+    };
 
     if (!canFill) { // غير محدد من المشرف: يقرأ الملف ولا يعدّله
       $(".sa-top", body).insertAdjacentHTML("afterbegin", `<div class="alert" style="margin-bottom:10px"><span>تعبئة هذا الملف لمن يحددهم ${recSec ? "مشرف القسم" : "المشرف"}. يمكنك الاطلاع والطباعة فقط.</span></div>`);
