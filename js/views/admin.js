@@ -85,11 +85,12 @@ async function sharedFiles(out) {
   out.innerHTML = `<section class="panel" id="sae"><h2>من يعبّي ملف الإنجازات الشهرية العام</h2>
       <p class="hint" style="margin-top:0">حدّدي الموجهين المسؤولين عن التعبئة (مثلاً موجه من كل مرحلة). غير المحددين يطّلعون على الملف ويطبعونه فقط. إذا لم تحددي أحداً يعبّيه كل الموجهين المفعّلين. ولكل قسم ملفه الخاص ومشرفه من تبويب <a href="#/admin?tab=sections">أقسام التوجيه</a>.</p>
       <div class="checks">${guides.map((p) => `<label><input type="checkbox" value="${p.id}" ${eds.has(p.id) ? "checked" : ""}>${esc(p.full_name || p.username)}</label>`).join("") || '<span class="hint">لا توجد حسابات مفعّلة.</span>'}</div>
-      <div class="row" style="margin-top:10px"><button class="btn primary" id="sae-save">حفظ</button><span class="hint" id="sae-n">${eds.size ? `المحددون الآن: ${eds.size}` : "الآن: كل الموجهين يعبّون"}</span></div></section>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="sae-save">حفظ</button><button class="btn" id="sae-all">✅ السماح للجميع بالتعبئة</button><span class="hint" id="sae-n">${eds.size ? `المحددون الآن: ${eds.size}` : "الآن: كل الموجهين يعبّون"}</span></div></section>
     <section class="panel"><h2>جداول المجموعات</h2><p class="hint" style="margin:0">ملفات وجداول كل مجموعة يعبّيها أعضاؤها فقط، وتحددين الأعضاء من صفحة <a href="#/groups">المجموعات</a>.</p></section>
     <h2 style="margin-top:18px">ملفات شاركها الموجهون</h2>` + (files.length ? `<p class="hint">تظهر هنا أسماء الملفات المشتركة وأصحابها فقط، ولا يستطيع المشرف فتح محتواها. يمكنه إضافة أو إزالة من يصل إليها.</p>
     <div class="tbl-wrap"><table class="data"><tr><th>الملف</th><th>صاحبه</th><th></th></tr>${files.map((f) => `<tr data-id="${f.id}"><td>${esc(f.title)}</td><td>${esc(name(f.owner_id))}</td><td><button class="btn small" data-m>إدارة الوصول</button></td></tr>`).join("")}</table></div>`
     : `<div class="empty">لا توجد ملفات مشتركة من الموجّهين.</div>`);
+  $("#sae-all", out).onclick = () => { $$("#sae input:checked", out).forEach((c) => (c.checked = false)); $("#sae-save", out).click(); };
   $("#sae-save", out).onclick = async () => {
     const ids = $$("#sae input:checked", out).map((c) => c.value);
     try { await api.saveOption("shared_ach_editors", "من يعبّي ملف الإنجازات الشهرية المشترك", ids); await loadOptions();
