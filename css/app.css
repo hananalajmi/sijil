@@ -617,3 +617,8 @@ input.cid-ok { border-color: var(--good) !important; background: var(--good-soft
 .wp-match { background: var(--sunk, #f4f1ea); border-radius: 8px; padding: 8px 10px; margin: 6px 0 10px; line-height: 1.8; }
 .wp-txt { grid-column: 1 / -1; font-size: .95em; color: var(--accent, #1f3a6e); font-weight: 600; background: var(--sunk, #f4f1ea); border: 1px dashed var(--line); border-radius: 8px; padding: 6px 8px; }
 .wp-prev { margin: 6px 0 10px; } .wp-prev summary { cursor: pointer; font-weight: 700; } .wp-ro { padding: 6px 10px; line-height: 1.9; background: var(--sunk, #f4f1ea); border-radius: 8px; margin-top: 6px; }
+
+.sa-dw { display: flex; gap: 4px; align-items: center; } .sa-dw input { flex: 1; min-width: 0; }
+.sa-clr { border: 0; background: none; color: #b42318; font-size: 16px; padding: 4px 6px; cursor: pointer; }
+.sa-act { white-space: nowrap; text-align: center; } .sa-act b { display: block; } .sa-act .btn { padding: 2px 6px; }
+.sa-date { min-width: 170px; }

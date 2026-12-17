@@ -64,8 +64,9 @@ export default async function (main, { id, params }) {
       </div><button class="btn small" data-addb="${part.key}">+ بند</button>`;
     const cellInput = (part, r, [c, label]) => {
       const path = `${part.key}.${r.id}.${c}`;
-      if (c === "date") return `<td class="sa-date"><input type="date" data-path="${path}" data-f="date" value="${esc(r.date || "")}" aria-label="${esc(label)}">
-        <input type="date" data-path="${part.key}.${r.id}.date_to" data-f="date_to" value="${esc(r.date_to || "")}" aria-label="إلى تاريخ" title="إلى تاريخ (لأكثر من يوم)"></td>`;
+      const clr = (f) => `<button type="button" class="sa-clr" data-clr="${f}" title="مسح التاريخ" aria-label="مسح التاريخ">✕</button>`;
+      if (c === "date") return `<td class="sa-date"><div class="sa-dw"><input type="date" data-path="${path}" data-f="date" value="${esc(r.date || "")}" aria-label="${esc(label)}">${r.date ? clr("date") : ""}</div>
+        <div class="sa-dw"><input type="date" data-path="${part.key}.${r.id}.date_to" data-f="date_to" value="${esc(r.date_to || "")}" aria-label="إلى تاريخ" title="إلى تاريخ (لأكثر من يوم)">${r.date_to ? clr("date_to") : ""}</div></td>`;
       return `<td><textarea rows="2" data-path="${path}" data-f="${c}" aria-label="${esc(label)}">${esc(r[c] || "")}</textarea>${c === "guide" ? '<button type="button" class="btn small" data-pick aria-label="إضافة أسماء">+ أسماء</button>' : ""}</td>`;
     };
     const photoBox = (part, r) => `<td class="sa-ph-cell"><div class="sa-ph" data-key="${part.key}" data-id="${r.id}">
@@ -73,9 +74,9 @@ export default async function (main, { id, params }) {
         ${(r.photos || []).length < SHARED_ACH.maxPhotos ? `<label class="sa-add" title="إضافة صورة (حتى ${SHARED_ACH.maxPhotos})">＋ صورة<input type="file" accept="image/*" multiple hidden></label>` : ""}</div></td>`;
     // ترتيب الصفوف حسب التاريخ (الأقدم أولاً، وبدون تاريخ في الأخير) — للعرض فقط
     const byDate = (a) => a.map((r, i) => [r, i]).sort(([x, i], [y, j]) => (x.date ? 0 : 1) - (y.date ? 0 : 1) || (x.date || "").localeCompare(y.date || "") || i - j).map(([r]) => r);
-    const tableEditor = (part) => `<div class="tbl-wrap"><table class="data sa-t" data-tkey="${part.key}"><thead><tr><th class="c-n">م</th>${part.cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}${part.photos ? "<th>الصور</th>" : ""}<th></th></tr></thead><tbody>
-      ${(part.cols.some(([c]) => c === "date") ? byDate(d[part.key] || []) : (d[part.key] || [])).map((r, i) => `<tr data-id="${r.id}"><td>${i + 1}</td>${part.cols.map((c) => cellInput(part, r, c)).join("")}${part.photos ? photoBox(part, r) : ""}<td style="white-space:nowrap"><button class="btn small ghost" data-dup title="تكرار (نسخة )" aria-label="تكرار">⧉</button><button class="btn small ghost" data-del aria-label="حذف الصف">✕</button></td></tr>`).join("")
-        || `<tr><td colspan="${part.cols.length + (part.photos ? 3 : 2)}" class="hint">لا توجد صفوف بعد.</td></tr>`}</tbody></table></div>
+    const tableEditor = (part) => `<div class="tbl-wrap"><table class="data sa-t" data-tkey="${part.key}"><thead><tr><th class="c-n">م</th>${part.cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}${part.photos ? "<th>الصور</th>" : ""}</tr></thead><tbody>
+      ${(part.cols.some(([c]) => c === "date") ? byDate(d[part.key] || []) : (d[part.key] || [])).map((r, i) => `<tr data-id="${r.id}"><td class="sa-act"><b>${i + 1}</b><button class="btn small ghost" data-dup title="تكرار" aria-label="تكرار">⧉</button><button class="btn small ghost" data-del aria-label="حذف الصف">✕</button></td>${part.cols.map((c) => cellInput(part, r, c)).join("")}${part.photos ? photoBox(part, r) : ""}</tr>`).join("")
+        || `<tr><td colspan="${part.cols.length + (part.photos ? 2 : 1)}" class="hint">لا توجد صفوف بعد.</td></tr>`}</tbody></table></div>
       <button class="btn small" data-addr="${part.key}">+ صف</button>`;
 
     body.innerHTML = `
@@ -153,7 +154,8 @@ export default async function (main, { id, params }) {
       const key = tbl.dataset.tkey;
       $$("tbody tr[data-id]", tbl).forEach((tr) => {
         const rid = tr.dataset.id;
-        $$("[data-f]", tr).forEach((el) => el.addEventListener(el.type === "date" ? "change" : "input", () => { setIn(key, rid, el.dataset.f, el.value, el.dataset.f === "date" ? { immediate: true } : undefined); if (el.dataset.f === "date") ed.redraw(); }));
+        $$("[data-f]", tr).forEach((el) => el.addEventListener(el.type === "date" ? "change" : "input", () => { setIn(key, rid, el.dataset.f, el.value, el.type === "date" ? { immediate: true } : undefined); if (el.type === "date") ed.redraw(); }));
+        $$("[data-clr]", tr).forEach((b) => (b.onclick = () => { setIn(key, rid, b.dataset.clr, "", { immediate: true }); ed.redraw(); }));
         tr.querySelector("[data-dup]").onclick = () => dupRow(key, rid);
         tr.querySelector("[data-del]").onclick = async () => {
           if (!(await confirmBox("حذف الصف", "سيُحذف الصف من الملف المشترك لكل الموجهين.", "حذف", true))) return;
