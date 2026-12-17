@@ -107,7 +107,7 @@ export const SHARED_ACH = {
     { key: "learner", title: "مجال المتعلم", parts: [{ type: "bullets", key: "learner", sub: "حول أدائه في التعليم:" }] },
     { key: "teacher", title: "مجال المعلم", parts: [
       { type: "bullets", key: "teacher", sub: "الأداء في التعليم بالفصل:" },
-      { type: "table", key: "pd", head: "التنمية المهنية", note: "( المرحلة الثانوية )",
+      { type: "table", key: "pd", head: "التنمية المهنية", note: "( المرحلة الثانوية )", photos: true,
         cols: [["event", "العمل ( الفعالية )"], D, ["target", "الفئة المستهدفة"], ["presenter", "تقديم مركز العمل"]] }] },
     { key: "books", title: "مجال الكتب والمناهج الدراسية", parts: [{ type: "bullets", key: "books" }] },
     { key: "exams", title: "مجال التقويم والامتحانات", parts: [{ type: "bullets", key: "exams" }] },
