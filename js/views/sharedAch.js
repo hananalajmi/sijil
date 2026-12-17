@@ -60,8 +60,8 @@ export default async function (main, { id, params }) {
     const bulletEditor = (part) => `<div class="sa-bul" data-bkey="${part.key}">${(d[part.key] || []).map((b) => `
         <div class="sa-b" data-id="${b.id}"><textarea data-path="${part.key}.${b.id}.text" data-f="text" rows="2" placeholder="نص البند">${esc(b.text || "")}</textarea>
           <div class="sa-nm"><input data-path="${part.key}.${b.id}.names" data-f="names" list="sa-names" value="${esc(b.names || "")}" placeholder="الأسماء (تُطبع بالأحمر) — اختياري"><button type="button" class="btn small" data-pick title="اختيار أكثر من اسم" aria-label="إضافة أسماء">+ أسماء</button></div>
-          <span style="white-space:nowrap"><button class="btn small ghost" data-dup title="تكرار (نسخة تحته)" aria-label="تكرار">⧉</button><button class="btn small ghost" data-del aria-label="حذف البند">✕</button></span></div>`).join("")}
-      </div><button class="btn small" data-addb="${part.key}">+ بند</button>`;
+          <span style="white-space:nowrap"><button type="button" class="btn small ghost" data-cp title="نسخ لشهر آخر" aria-label="نسخ لشهر آخر">📋</button><button class="btn small ghost" data-dup title="تكرار (نسخة تحته)" aria-label="تكرار">⧉</button><button class="btn small ghost" data-del aria-label="حذف البند">✕</button></span></div>`).join("")}
+      </div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small" data-addb="${part.key}">+ بند</button><button class="btn small" data-cpart="${part.key}">📋 نسخ الجزء كله لشهر آخر</button></div>`;
     const cellInput = (part, r, [c, label]) => {
       const path = `${part.key}.${r.id}.${c}`;
       const clr = (f) => `<button type="button" class="sa-clr" data-clr="${f}" title="مسح التاريخ" aria-label="مسح التاريخ">✕</button>`;
@@ -75,9 +75,9 @@ export default async function (main, { id, params }) {
     // ترتيب الصفوف حسب التاريخ (الأقدم أولاً، وبدون تاريخ في الأخير) — للعرض فقط
     const byDate = (a) => a.map((r, i) => [r, i]).sort(([x, i], [y, j]) => (x.date ? 0 : 1) - (y.date ? 0 : 1) || (x.date || "").localeCompare(y.date || "") || i - j).map(([r]) => r);
     const tableEditor = (part) => `<div class="tbl-wrap"><table class="data sa-t" data-tkey="${part.key}"><thead><tr><th class="c-n">م</th>${part.cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}${part.photos ? "<th>الصور</th>" : ""}</tr></thead><tbody>
-      ${(part.cols.some(([c]) => c === "date") ? byDate(d[part.key] || []) : (d[part.key] || [])).map((r, i) => `<tr data-id="${r.id}"><td class="sa-act"><b>${i + 1}</b><button class="btn small ghost" data-dup title="تكرار" aria-label="تكرار">⧉</button><button class="btn small ghost" data-del aria-label="حذف الصف">✕</button></td>${part.cols.map((c) => cellInput(part, r, c)).join("")}${part.photos ? photoBox(part, r) : ""}</tr>`).join("")
+      ${(part.cols.some(([c]) => c === "date") ? byDate(d[part.key] || []) : (d[part.key] || [])).map((r, i) => `<tr data-id="${r.id}"><td class="sa-act"><b>${i + 1}</b><button type="button" class="btn small ghost" data-cp title="نسخ لشهر آخر" aria-label="نسخ لشهر آخر">📋</button><button class="btn small ghost" data-dup title="تكرار" aria-label="تكرار">⧉</button><button class="btn small ghost" data-del aria-label="حذف الصف">✕</button></td>${part.cols.map((c) => cellInput(part, r, c)).join("")}${part.photos ? photoBox(part, r) : ""}</tr>`).join("")
         || `<tr><td colspan="${part.cols.length + (part.photos ? 2 : 1)}" class="hint">لا توجد صفوف بعد.</td></tr>`}</tbody></table></div>
-      <button class="btn small" data-addr="${part.key}">+ صف</button>`;
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small" data-addr="${part.key}">+ صف</button><button class="btn small" data-cpart="${part.key}">📋 نسخ الجزء كله لشهر آخر</button></div>`;
 
     body.innerHTML = `
       <section class="panel sa-top"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:center">
@@ -109,11 +109,58 @@ export default async function (main, { id, params }) {
     if (!canFill) { // غير محدد من المشرف: يقرأ الملف ولا يعدّله
       $(".sa-top", body).insertAdjacentHTML("afterbegin", `<div class="alert" style="margin-bottom:10px"><span>تعبئة هذا الملف لمن يحددهم ${recSec ? "مشرف القسم" : "المشرف"}. يمكنك الاطلاع والطباعة فقط.</span></div>`);
       $$("input, select, textarea", body).forEach((x) => { x.disabled = true; });
-      $$("[data-addb], [data-addr], [data-del], .sa-x, .sa-add, #mine, #seed", body).forEach((x) => x.remove());
+      $$("[data-addb], [data-addr], [data-del], [data-dup], [data-pick], [data-clr], [data-cp], [data-cpart], .sa-x, .sa-add, #mine, #seed", body).forEach((x) => x.remove());
       const hideBar = () => document.querySelectorAll("#approve, #unapprove, #trash").forEach((x) => { x.hidden = true; x.style.display = "none"; });
       hideBar(); setTimeout(hideBar, 0); setTimeout(hideBar, 300);
       return;
     }
+    // نسخ بند/صف أو جزء كامل إلى ملفات أشهر أخرى (نفس القسم)، بدون تكرار ما هو موجود هناك
+    const norm = (v) => String(v || "").replace(/\s+/g, " ").trim();
+    const sigOf = (part, it) => part.type === "bullets" ? norm(it.text) : part.cols.map(([c]) => norm(it[c])).join("|");
+    const copyToMonths = async (part, items) => {
+      items = items.filter((it) => sigOf(part, it).replace(/\|/g, ""));
+      if (!items.length) return toast("لا يوجد شيء للنسخ — الجزء فارغ", "error");
+      const others = (await api.list({ kind: KIND }).catch(() => [])).filter((r) => r.id !== ed.rec.id && r.data?.month && !r.data?.doc && (r.section_id || null) === (ed.rec.section_id || null))
+        .sort((a, b) => a.data.month.localeCompare(b.data.month));
+      const box = document.createElement("div");
+      box.innerHTML = `<p class="hint" style="margin-top:0">${items.length === 1 ? "بند واحد" : items.length + " بنود/صفوف"} — اختاري الشهر أو الأشهر اللي تبين تنسخين لها. ما يتكرر شي موجود هناك من قبل${part.photos ? "، والصور تنسخ مع الصفوف" : ""}.</p>
+        <div class="checks">${others.map((r) => `<label><input type="checkbox" value="${r.id}">${esc(mLabel(r.data.month))}${r.status === "approved" ? " (معتمد)" : ""}</label>`).join("") || '<span class="hint">لا توجد ملفات أشهر ثانية بعد.</span>'}</div>
+        <div class="f" style="margin-top:10px"><label for="cp-new">أو شهر جديد ما له ملف بعد</label><input type="month" id="cp-new"></div>`;
+      if (!(await modal({ title: "نسخ إلى شهر آخر", body: box, actions: [{ label: "إلغاء", value: false }, { label: "نسخ", kind: "primary", value: true }] }))) return;
+      const ids = $$("input[type=checkbox]:checked", box).map((c) => c.value);
+      const nm = $("#cp-new", box).value;
+      if (nm) {
+        if (nm === ed.rec.data.month) return toast("هذا نفس شهر الملف الحالي", "error");
+        const ex = others.find((r) => r.data.month === nm);
+        if (ex) { if (!ids.includes(ex.id)) ids.push(ex.id); }
+        else {
+          const data = emptySharedData(nm); if (recSec) { data.section_name = recSec.name; if (recSec.stage) data.stage = recSec.stage; }
+          try { const r = await api.create({ kind: KIND, title: `إنجازات ${mLabel(nm)}${recSec ? " — " + recSec.name : ""}`, record_date: nm + "-01", academic_year: academicYearOf(nm + "-01"), data, ...(recSec ? { section_id: recSec.id } : {}) }); ids.push(r.id); }
+          catch (e) { return toast(e.message, "error"); }
+        }
+      }
+      if (!ids.length) return toast("ما اخترتي أي شهر", "error");
+      const done = [], skipped = [];
+      for (const id of ids) {
+        let ok = false;
+        for (let t = 0; t < 4 && !ok; t++) {
+          const r = await api.get(id); if (!r) break;
+          if (r.status === "approved") { skipped.push(mLabel(r.data.month) + " (معتمد)"); ok = true; break; }
+          const cur = r.data[part.key] || [], have = new Set(cur.map((x) => sigOf(part, x)));
+          const add = items.filter((it) => !have.has(sigOf(part, it))).map((it) => { const { src, ...rest } = it; return { ...JSON.parse(JSON.stringify(rest)), id: uid() }; });
+          if (!add.length) { done.push(mLabel(r.data.month) + " (موجود من قبل)"); ok = true; break; }
+          try { await api.update(id, { data: { ...r.data, [part.key]: [...cur, ...add] } }, r.version); done.push(`${mLabel(r.data.month)} (+${add.length})`); ok = true; }
+          catch (e) { if (e.code !== "conflict" && e.status !== 409) { toast(e.message, "error"); ok = true; } }
+        }
+      }
+      toast([done.length ? "تم النسخ: " + done.join("، ") : "", skipped.length ? "ما انسخ في: " + skipped.join("، ") : ""].filter(Boolean).join(" — "));
+    };
+    const partOf = (key) => SHARED_ACH.sections.flatMap((x) => x.parts).find((p) => p.key === key);
+    $$("[data-cpart]", body).forEach((b) => (b.onclick = () => { const part = partOf(b.dataset.cpart); copyToMonths(part, ed.rec.data[part.key] || []); }));
+    $$("[data-cp]", body).forEach((b) => (b.onclick = () => {
+      const holder = b.closest("[data-bkey], [data-tkey]"), key = holder.dataset.bkey || holder.dataset.tkey, rid = b.closest("[data-id]").dataset.id;
+      const it = (ed.rec.data[key] || []).find((y) => y.id === rid); if (it) copyToMonths(partOf(key), [it]);
+    }));
     if (approved) return;
     // الحقول العامة
     $$("[data-path='stage'], [data-path='observer_name']", body).forEach((el) => el.addEventListener("input", () => ed.change((x) => (x.data[el.dataset.path] = el.value))));
