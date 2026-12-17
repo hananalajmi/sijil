@@ -59,14 +59,14 @@ export default async function (main, { id, params }) {
     const setIn = (key, rid, field, value, opt) => ed.change((x) => { const r = (x.data[key] ||= []).find((y) => y.id === rid); if (r) r[field] = value; }, opt);
     const bulletEditor = (part) => `<div class="sa-bul" data-bkey="${part.key}">${(d[part.key] || []).map((b) => `
         <div class="sa-b" data-id="${b.id}"><textarea data-path="${part.key}.${b.id}.text" data-f="text" rows="2" placeholder="نص البند">${esc(b.text || "")}</textarea>
-          <input data-path="${part.key}.${b.id}.names" data-f="names" list="sa-names" value="${esc(b.names || "")}" placeholder="الأسماء (تُطبع بالأحمر) — اختياري">
+          <div class="sa-nm"><input data-path="${part.key}.${b.id}.names" data-f="names" list="sa-names" value="${esc(b.names || "")}" placeholder="الأسماء (تُطبع بالأحمر) — اختياري"><button type="button" class="btn small" data-pick title="اختيار أكثر من اسم" aria-label="إضافة أسماء">+ أسماء</button></div>
           <button class="btn small ghost" data-del aria-label="حذف البند">✕</button></div>`).join("")}
       </div><button class="btn small" data-addb="${part.key}">+ بند</button>`;
     const cellInput = (part, r, [c, label]) => {
       const path = `${part.key}.${r.id}.${c}`;
       if (c === "date") return `<td class="sa-date"><input type="date" data-path="${path}" data-f="date" value="${esc(r.date || "")}" aria-label="${esc(label)}">
         <input type="date" data-path="${part.key}.${r.id}.date_to" data-f="date_to" value="${esc(r.date_to || "")}" aria-label="إلى تاريخ" title="إلى تاريخ (لأكثر من يوم)"></td>`;
-      return `<td><textarea rows="2" data-path="${path}" data-f="${c}" ${c === "guide" ? 'list="sa-names"' : ""} aria-label="${esc(label)}">${esc(r[c] || "")}</textarea></td>`;
+      return `<td><textarea rows="2" data-path="${path}" data-f="${c}" aria-label="${esc(label)}">${esc(r[c] || "")}</textarea>${c === "guide" ? '<button type="button" class="btn small" data-pick aria-label="إضافة أسماء">+ أسماء</button>' : ""}</td>`;
     };
     const photoBox = (part, r) => `<td class="sa-ph-cell"><div class="sa-ph" data-key="${part.key}" data-id="${r.id}">
         ${(r.photos || []).map((pid) => `<div class="sa-th" data-pid="${pid}"><img alt=""><button type="button" class="sa-x" aria-label="إزالة الصورة">✕</button></div>`).join("")}
@@ -116,6 +116,18 @@ export default async function (main, { id, params }) {
     if (approved) return;
     // الحقول العامة
     $$("[data-path='stage'], [data-path='observer_name']", body).forEach((el) => el.addEventListener("input", () => ed.change((x) => (x.data[el.dataset.path] = el.value))));
+    // اختيار أكثر من اسم (من الموجهين أو كتابة اسم جديد) — يُضاف للخانة مفصولاً بفاصلة
+    const splitN = (v) => (v || "").split(/[،,\n]+/).map((x) => x.trim()).filter(Boolean);
+    $$("[data-pick]", body).forEach((btn) => (btn.onclick = async () => {
+      const inp = btn.parentElement.querySelector("[data-f]"); const cur = splitN(inp.value);
+      const all = [...new Set([...colleagues, ...cur])];
+      const box = document.createElement("div");
+      box.innerHTML = `<div class="checks">${all.map((n) => `<label><input type="checkbox" value="${esc(n)}" ${cur.includes(n) ? "checked" : ""}>${esc(n)}</label>`).join("")}</div>
+        <div class="f" style="margin-top:10px"><label for="sa-newn">اسم غير موجود في القائمة (يمكن أكثر من اسم بينها فاصلة)</label><input id="sa-newn" placeholder="اكتبي الاسم"></div>`;
+      if (!(await modal({ title: "الأسماء", body: box, actions: [{ label: "إلغاء", value: false }, { label: "حفظ", kind: "primary", value: true }] }))) return;
+      const picked = [...$$("input[type=checkbox]:checked", box).map((c) => c.value), ...splitN($("#sa-newn", box).value)];
+      inp.value = [...new Set(picked)].join("، "); inp.dispatchEvent(new Event("input"));
+    }));
     // البنود
     $$(".sa-bul", body).forEach((box) => {
       const key = box.dataset.bkey;

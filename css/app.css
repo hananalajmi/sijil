@@ -301,7 +301,8 @@ table.data input, table.data select, table.data textarea { width: 100%; min-widt
 .sa-gap { height: 14px; }
 .sa-b { display: grid; grid-template-columns: 1fr minmax(160px, 30%) auto; gap: 8px; align-items: start; margin-bottom: 8px; }
 .sa-b textarea { min-height: 44px; }
-@media (max-width: 640px) { .sa-b { grid-template-columns: 1fr auto; } .sa-b input { grid-column: 1 / 2; } }
+.sa-nm { display: flex; gap: 6px; align-items: start; } .sa-nm input { flex: 1; min-width: 0; } .sa-nm .btn, td [data-pick] { white-space: nowrap; } td [data-pick] { margin-top: 4px; }
+@media (max-width: 640px) { .sa-b { grid-template-columns: 1fr auto; } .sa-b .sa-nm { grid-column: 1 / 2; } }
 .sa-t textarea { min-width: 110px; min-height: 40px; resize: vertical; }
 .sa-t .sa-date input { display: block; width: 140px; margin-bottom: 4px; }
 .sa-ph { width: 132px; display: flex; flex-direction: column; gap: 6px; padding: 5px; border: 1px dashed var(--line-strong); border-radius: 10px; background: var(--surface); }
