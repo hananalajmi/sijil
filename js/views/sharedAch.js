@@ -60,7 +60,7 @@ export default async function (main, { id, params }) {
     const bulletEditor = (part) => `<div class="sa-bul" data-bkey="${part.key}">${(d[part.key] || []).map((b) => `
         <div class="sa-b" data-id="${b.id}"><textarea data-path="${part.key}.${b.id}.text" data-f="text" rows="2" placeholder="نص البند">${esc(b.text || "")}</textarea>
           <div class="sa-nm"><input data-path="${part.key}.${b.id}.names" data-f="names" list="sa-names" value="${esc(b.names || "")}" placeholder="الأسماء (تُطبع بالأحمر) — اختياري"><button type="button" class="btn small" data-pick title="اختيار أكثر من اسم" aria-label="إضافة أسماء">+ أسماء</button></div>
-          <button class="btn small ghost" data-del aria-label="حذف البند">✕</button></div>`).join("")}
+          <span style="white-space:nowrap"><button class="btn small ghost" data-dup title="تكرار (نسخة تحته)" aria-label="تكرار">⧉</button><button class="btn small ghost" data-del aria-label="حذف البند">✕</button></span></div>`).join("")}
       </div><button class="btn small" data-addb="${part.key}">+ بند</button>`;
     const cellInput = (part, r, [c, label]) => {
       const path = `${part.key}.${r.id}.${c}`;
@@ -74,7 +74,7 @@ export default async function (main, { id, params }) {
     // ترتيب الصفوف حسب التاريخ (الأقدم أولاً، وبدون تاريخ في الأخير) — للعرض فقط
     const byDate = (a) => a.map((r, i) => [r, i]).sort(([x, i], [y, j]) => (x.date ? 0 : 1) - (y.date ? 0 : 1) || (x.date || "").localeCompare(y.date || "") || i - j).map(([r]) => r);
     const tableEditor = (part) => `<div class="tbl-wrap"><table class="data sa-t" data-tkey="${part.key}"><thead><tr><th class="c-n">م</th>${part.cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}${part.photos ? "<th>الصور</th>" : ""}<th></th></tr></thead><tbody>
-      ${(part.cols.some(([c]) => c === "date") ? byDate(d[part.key] || []) : (d[part.key] || [])).map((r, i) => `<tr data-id="${r.id}"><td>${i + 1}</td>${part.cols.map((c) => cellInput(part, r, c)).join("")}${part.photos ? photoBox(part, r) : ""}<td><button class="btn small ghost" data-del aria-label="حذف الصف">✕</button></td></tr>`).join("")
+      ${(part.cols.some(([c]) => c === "date") ? byDate(d[part.key] || []) : (d[part.key] || [])).map((r, i) => `<tr data-id="${r.id}"><td>${i + 1}</td>${part.cols.map((c) => cellInput(part, r, c)).join("")}${part.photos ? photoBox(part, r) : ""}<td style="white-space:nowrap"><button class="btn small ghost" data-dup title="تكرار (نسخة )" aria-label="تكرار">⧉</button><button class="btn small ghost" data-del aria-label="حذف الصف">✕</button></td></tr>`).join("")
         || `<tr><td colspan="${part.cols.length + (part.photos ? 3 : 2)}" class="hint">لا توجد صفوف بعد.</td></tr>`}</tbody></table></div>
       <button class="btn small" data-addr="${part.key}">+ صف</button>`;
 
@@ -128,12 +128,15 @@ export default async function (main, { id, params }) {
       const picked = [...$$("input[type=checkbox]:checked", box).map((c) => c.value), ...splitN($("#sa-newn", box).value)];
       inp.value = [...new Set(picked)].join("، "); inp.dispatchEvent(new Event("input"));
     }));
+    // تكرار بند/صف: نسخة جديدة تحت الأصل (بدون الصور ومصدرها)
+    const dupRow = (key, rid) => { const nid = uid(); ed.change((x) => { const a = x.data[key] || []; const i = a.findIndex((y) => y.id === rid); if (i < 0) return; const { src, photos, ...rest } = a[i]; const c = { ...rest, id: nid }; if (photos) c.photos = []; a.splice(i + 1, 0, c); x.data[key] = [...a]; }, { immediate: true }); ed.redraw(); toast("تم التكرار — عدّلي النسخة"); };
     // البنود
     $$(".sa-bul", body).forEach((box) => {
       const key = box.dataset.bkey;
       $$(".sa-b", box).forEach((row) => {
         const rid = row.dataset.id;
         $$("[data-f]", row).forEach((el) => el.addEventListener("input", () => setIn(key, rid, el.dataset.f, el.value)));
+        row.querySelector("[data-dup]").onclick = () => dupRow(key, rid);
         row.querySelector("[data-del]").onclick = async () => {
           if ((row.querySelector("textarea").value || "").trim() && !(await confirmBox("حذف البند", "سيُحذف البند من الملف المشترك لكل الموجهين.", "حذف", true))) return;
           ed.change((x) => (x.data[key] = (x.data[key] || []).filter((y) => y.id !== rid)), { immediate: true }); ed.redraw();
@@ -151,6 +154,7 @@ export default async function (main, { id, params }) {
       $$("tbody tr[data-id]", tbl).forEach((tr) => {
         const rid = tr.dataset.id;
         $$("[data-f]", tr).forEach((el) => el.addEventListener(el.type === "date" ? "change" : "input", () => { setIn(key, rid, el.dataset.f, el.value, el.dataset.f === "date" ? { immediate: true } : undefined); if (el.dataset.f === "date") ed.redraw(); }));
+        tr.querySelector("[data-dup]").onclick = () => dupRow(key, rid);
         tr.querySelector("[data-del]").onclick = async () => {
           if (!(await confirmBox("حذف الصف", "سيُحذف الصف من الملف المشترك لكل الموجهين.", "حذف", true))) return;
           ed.change((x) => (x.data[key] = (x.data[key] || []).filter((y) => y.id !== rid)), { immediate: true }); ed.redraw();
