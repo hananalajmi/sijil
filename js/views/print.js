@@ -36,6 +36,8 @@ export async function resolveReport(id, params) {
     return [c, params.view === "pre" ? `الخطة القبلية ${c.stage}` : params.view === "prepost" ? `الخطة القبلية والبعدية ${c.stage}` : "تجميع الخطط الأسبوعية", "#/wplan-collect?week=" + (params.week || ""), null]; }
   if (id === "wp-final") { const { finalCtx } = await import("./wplanFinal.js"); const c = await finalCtx(params.week); c.view = params.view || "pre";
     return [c, c.view === "post" ? "ملخص تقرير الزيارات" : c.view === "prepost" ? "الخطة القبلية والبعدية لجميع المراحل" : "الخطة القبلية للزيارات", "#/wplan-final?week=" + (params.week || ""), null]; }
+  if (id === "term-ach") { const { termAchContext } = await import("../report/termAch.js"); const c = await termAchContext({ year: params.year || state.year, term: params.term, section: params.section || "", title: params.title, prep: params.prep, headTitle: params.ht, headName: params.hn });
+    return [c, withGuide(`تجميع إنجازات الفصل ${c.term}${c.sectionName ? " — " + c.sectionName : ""}`), "#/monthly-ach", null]; }
   if (id === "compiled-ach") return [await compiledMonthlyContext(params.month), "الإنجازات الشهرية المجمعة", "#/compile?month=" + params.month, null];
   // نسخة فارغة من أي نموذج (للطباعة أو لإرسالها لمعلم/زميلة يعبّئها بيده): بلا اسمي وتوقيعي وختمي
   if (id === "blank-criteria") { const c = await recordContext({ kind: "form", title: "بطاقة قياس المعايير الفنية", academic_year: state.year, data: { type: "criteria", blank: true } }); c.print = {}; return [c, "بطاقة قياس المعايير الفنية (فارغة)", "#/forms?sec=criteria", null]; }

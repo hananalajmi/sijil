@@ -302,6 +302,7 @@ export const HEAD_LOGOS = {
   weekly_report: { label: "التقرير الأسبوعي", r: "science_guidance", c: "", l: "ministry_color" },
   monthly_achievements: { label: "الإنجازات الشهرية", r: "science_guidance", c: "ministry_color", l: "region" },
   shared_achievements: { label: "الإنجازات المشتركة", r: "ministry_hd", c: "", l: "directorate" },
+  term_ach: { label: "تجميع إنجازات الفصل", r: "science_guidance", c: "ministry_color", l: "directorate" },
   takleef: { label: "التكليف", r: "emblem", c: "", l: "" },
   weekly_meeting: { label: "التقرير الأسبوعي للتوجيه الفني", r: "stats_r", c: "", l: "directorate" },
   criteria: { label: "بطاقة قياس المعايير", r: "emblem", c: "", l: "" },

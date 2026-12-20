@@ -590,3 +590,46 @@
 .t-st table.st-v tr.st-cont td:nth-child(1), .t-st table.st-v tr.st-cont td:nth-child(2) { border-top: 0 !important; }
 .t-st table.st-v tr:has(+ tr.st-cont) td:nth-child(1), .t-st table.st-v tr:has(+ tr.st-cont) td:nth-child(2) { border-bottom: 0 !important; }
 .t-st table.st-v tr.st-first td { border-top: .45mm solid #000; }
+
+/* ===== تجميع إنجازات الفصل (t-ta) — على هيئة ملف «إنجازات اللجنة الفنية المشتركة» (طولي) ===== */
+.t-ta { --ta-navy: #1f3864; --ta-blue: #4f81bd; --ta-soft: #dbe5f1; --ta-red: #c00000; }
+.t-ta .sheet-inner { padding: 12mm 14mm 14mm; }
+.t-ta .cover-blk { height: 100%; }
+.t-ta .ta-cover { height: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.t-ta .hl-row.ta-logos { display: grid; grid-template-columns: 1fr 1fr 1fr; width: 100%; align-items: center; justify-items: center; }
+.t-ta .ta-logos .logo { height: 22mm; max-width: 50mm; object-fit: contain; }
+.t-ta .ta-lines { margin-top: 14mm; font-weight: 700; font-size: 15pt; line-height: 1.75; }
+.t-ta .ta-title { margin-top: 14mm; font-size: 24pt; font-weight: 700; color: var(--ta-navy); }
+.t-ta .ta-term { margin-top: 5mm; font-size: 20pt; font-weight: 700; }
+.t-ta .ta-sub { margin-top: 4mm; font-size: 14pt; font-weight: 700; }
+.t-ta .ta-prep { margin-top: 5mm; font-size: 15pt; font-weight: 700; }
+.t-ta .ta-year { margin-top: 5mm; font-size: 14pt; font-weight: 700; }
+.t-ta .ta-sigs { margin-top: auto; margin-bottom: 18mm; display: grid; gap: 6mm; width: 100%; font-size: 12pt; font-weight: 700; line-height: 1.7; }
+.t-ta .ta-toc-w { padding-top: 6mm; }
+.t-ta .ta-toc { width: 75%; margin: 0 auto 8mm; border-collapse: collapse; font-size: 13pt; }
+.t-ta .ta-toc th { background: var(--ta-soft); color: var(--ta-navy); border: 1pt solid var(--ta-navy); padding: 1.8mm; }
+.t-ta .ta-toc td { border: 1pt solid var(--ta-navy); padding: 1.6mm 3mm; text-align: center; }
+.t-ta .ta-toc td:first-child { width: 22%; }
+.t-ta .ta-intro { font-size: 13pt; line-height: 1.8; text-align: justify; }
+.t-ta .ta-h { display: inline-block; background: var(--ta-soft); color: var(--ta-navy); font-size: 15pt; font-weight: 700; padding: .5mm 3mm; margin: 4mm 0 2.5mm; }
+.t-ta .ta-sub2 { font-size: 13pt; font-weight: 700; color: var(--ta-navy); margin: 2mm 0 1.5mm; }
+.t-ta .ta-li { font-size: 12.5pt; line-height: 1.7; padding-inline-start: 9mm; text-indent: -4mm; margin-bottom: .8mm; break-inside: avoid; }
+.t-ta .ta-dot { display: inline-block; width: 4mm; text-indent: 0; }
+.t-ta .ta-red { color: var(--ta-red); font-weight: 700; }
+.t-ta table.ta-t { width: 100%; font-size: 11.5pt; table-layout: fixed; border-collapse: collapse; margin-bottom: 2mm; }
+.t-ta table.ta-t th { background: var(--ta-soft); color: var(--ta-navy); border: 1pt solid var(--ta-navy); padding: 1.5mm 1mm; font-weight: 700; }
+.t-ta table.ta-t td { border: 1pt solid var(--ta-navy); padding: 1.5mm 1.2mm; text-align: right; vertical-align: top; line-height: 1.5; overflow-wrap: anywhere; }
+.t-ta table.ta-t td.c-date { text-align: center; }
+.t-ta table.ta-t tr { break-inside: avoid; }
+.t-ta .ta-ph { break-inside: avoid; margin-bottom: 6mm; }
+.t-ta .ta-pt { width: 100%; border-collapse: collapse; font-size: 12pt; margin-bottom: 2mm; }
+.t-ta .ta-pt th { width: 32mm; background: var(--ta-soft); color: var(--ta-navy); border: 1pt solid var(--ta-navy); padding: 1.4mm; text-align: right; }
+.t-ta .ta-pt td { border: 1pt solid var(--ta-navy); padding: 1.4mm 2mm; }
+.t-ta .ta-pics { display: grid; gap: 3mm; }
+.t-ta .ta-pics.n1 { grid-template-columns: 1fr; justify-items: center; } .t-ta .ta-pics.n1 .ta-pc { width: 110mm; }
+.t-ta .ta-pics.n2 { grid-template-columns: 1fr 1fr; } .t-ta .ta-pics.n3 { grid-template-columns: 1fr 1fr 1fr; }
+.t-ta .ta-pc { aspect-ratio: 4 / 3; overflow: hidden; border: .6pt solid #9fb4d4; background: #f4f6fa; width: 100%; }
+.t-ta .ta-pimg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.t-ta .ta-end { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font-weight: 700; font-size: 12.5pt; line-height: 1.7; margin-top: 12mm; }
+.t-ta .ta-empty { text-align: center; padding: 20mm 0; font-size: 14pt; }
+.t-ta.bw .ta-red { color: #000; }
