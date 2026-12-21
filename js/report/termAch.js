@@ -130,6 +130,16 @@ export async function termAch(ctx) {
       thead: `<tr>${cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}</tr>`, rows } };
   };
   const C = (k) => PARTS[k].cols;
+  // الكتب والمناهج: جدول «المجال | ما تم إنجازه»، والبنود تتوزع على المجالات حسب كلماتها
+  const BOOK_AREAS = [["نقد المنهج ورأي الميدان", /نقد|رأي\s*الميدان|ملاحظات/], ["بنك الأسئلة", /بنك|بنوك/], ["التوجيهات الفنية", /توجيهات|التوجيه/],
+    ["تأليف المنهج", /تأليف|مؤلف/], ["توزيع المنهج", /توزيع/], ["متابعة المناهج", /./]];
+  const booksTable = () => {
+    const list = B("books"); if (!list.length) return null;
+    const groups = BOOK_AREAS.map(([n]) => [n, []]);
+    for (const b of list) groups[BOOK_AREAS.findIndex(([, re]) => re.test(b.text))][1].push(b);
+    const rows = groups.filter(([, l]) => l.length).map(([n, l]) => `<tr><td class="ta-area">${esc(n)}</td><td class="tl">${l.map((b) => `<div class="ta-ach">${nlbr(b.text)}${b.names.length ? ` <span class="ta-red">( ${esc(b.names.join("، "))} )</span>` : ""}</div>`).join("")}</td></tr>`);
+    return { table: { cls: "grid ta-t ta-books", colgroup: '<colgroup><col style="width:38mm"><col></colgroup>', thead: "<tr><th>المجال</th><th>ما تم إنجازه</th></tr>", rows } };
+  };
   // اجتماعات اللجنة الفنية: اليوم والتاريخ | الصور | البنود
   const meetTable = async () => {
     const list = R("office_meetings"); if (!list.length) return null;
@@ -148,7 +158,7 @@ export async function termAch(ctx) {
     { t: "اجتماعات اللجنة الفنية", items: [
       await meetTable(),
       table("team_meetings", C("team_meetings"), "اجتماعات الفرق")] },
-    { t: "مجال الكتب والمناهج الدراسية", items: [{ bullets: bulletsHtml("books") }] },
+    { t: "مجال الكتب والمناهج الدراسية", items: [booksTable()] },
     { t: "مجال المعلم والتنمية المهنية", items: [
       { bullets: bulletsHtml("teacher") },
       table("delivered", [["guide", "اسم الموجه"], ["event", "الفعالية (ورشة – دورة – توطين – اجتماع)"], ["date", "اليوم والتاريخ"], ["place", "المكان"], ["target", "الفئة المستهدفة"]], "الورش والدورات والفعاليات التي قدمها الموجهون"),
