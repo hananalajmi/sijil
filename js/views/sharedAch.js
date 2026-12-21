@@ -314,38 +314,15 @@ async function list(main) {
     const supBtn = sec && (isSectionSup(sec) || state.profile?.role === "admin") ? `<button class="btn" id="sec-m">أعضاء القسم ومن يعبّي</button>` : "";
     main.innerHTML = `<div class="container"><div class="page-head"><div><h1>الإنجازات الشهرية</h1><div class="sub">ملف «إنجازات التوجيه الفني للعلوم» مشترك: ملف واحد لكل شهر ${fill ? (sec ? "لقسم " + esc(sec.name) + "، تعبّينه مع المحددين من القسم" : "تعبّينه مع زميلاتك وزملائك المحددين") : `— تعبئته لمن يحددهم ${sec ? "مشرف القسم" : "المشرف"}، ويمكنك الاطلاع عليه وطباعته`}</div></div>
       <div class="row">${secs.length ? `<select id="sec" aria-label="القسم"><option value="">عام — كل الموجهين</option>${secs.map((x) => `<option value="${x.id}" ${x.id === sid ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>` : ""}
-        <input type="month" id="m" value="${cur}" aria-label="الشهر"><button class="btn primary" id="open">${fill ? "فتح / إنشاء ملف الشهر" : "فتح ملف الشهر"}</button>${supBtn}<button class="btn" id="term-ach">📚 تجميع إنجازات الفصل</button></div></div>
+        <input type="month" id="m" value="${cur}" aria-label="الشهر"><button class="btn primary" id="open">${fill ? "فتح / إنشاء ملف الشهر" : "فتح ملف الشهر"}</button>${supBtn}</div></div>
     ${all.length ? `<div class="list">${all.map((r) => `<a class="item" href="#/monthly-ach/${r.id}"><span class="t">${esc(mLabel(r.data?.month))}${sec ? ` <small class="hint">${esc(sec.name)}</small>` : ""}</span>
       <span class="m">آخر تعديل ${esc(new Date(r.updated_at).toLocaleString("ar-KW"))}</span><span class="s">${r.status === "approved" ? '<span class="pill ok">معتمد</span>' : '<span class="pill">مسودة</span>'}</span></a>`).join("")}</div>`
       : `<div class="empty">لا توجد ملفات بعد. اختاري الشهر ثم «فتح / إنشاء ملف الشهر».</div>`}</div>`;
     const sel = $("#sec", main); if (sel) sel.onchange = () => paint(sel.value);
     const sm = $("#sec-m", main); if (sm) sm.onclick = async () => { if (await sectionMembersModal(sec)) { const fresh = (await api.sections()).find((x) => x.id === sec.id); if (fresh) Object.assign(sec, fresh); paint(sec.id); } };
-    $("#term-ach", main).onclick = () => termAchModal(sec);
     $("#open", main).onclick = () => { const m = $("#m", main).value; if (!m) return; const ex = all.find((r) => r.data?.month === m); go(ex ? `#/monthly-ach/${ex.id}` : `#/monthly-ach/new?month=${m}${sec ? "&section=" + sec.id : ""}`); };
   };
   const mine = secs.filter((x) => isSectionSup(x) || (x.members || []).includes(state.profile?.id));
   paint(secs.some((x) => x.id === pref) ? pref : (mine[0]?.id || ""));
 }
 
-/* ---------------- تجميع إنجازات الفصل (من ملفات الأشهر) ---------------- */
-async function termAchModal(sec) {
-  const g = G().term_ach || {};
-  const yr = state.year || academicYearOf(today());
-  const m = new Date().getMonth() + 1, defTerm = m >= 2 && m <= 7 ? "الثاني" : "الأول";
-  const box = document.createElement("div");
-  box.innerHTML = `<p class="hint" style="margin-top:0">يجمع كل ملفات الأشهر${sec ? " لقسم " + esc(sec.name) : " (العام)"} في الفصل المختار: البنود (بدون تكرار)، والاجتماعات، والورش والدورات والتنمية المهنية، والصور — على هيئة ملف «إنجازات اللجنة الفنية المشتركة».</p>
-    <div class="grid2">
-      <div class="f"><label for="ta-y">العام الدراسي</label><input id="ta-y" value="${esc(yr)}" placeholder="2026-2027"></div>
-      <div class="f"><label for="ta-t">الفصل الدراسي</label><select id="ta-t"><option ${defTerm === "الأول" ? "selected" : ""}>الأول</option><option ${defTerm === "الثاني" ? "selected" : ""}>الثاني</option></select></div>
-      <div class="f" style="grid-column:1/-1"><label for="ta-title">عنوان الملف</label><input id="ta-title" value="${esc(g.title || "")}" placeholder="إنجازات التوجيه الفني لمادة ..."></div>
-      <div class="f"><label for="ta-prep">إعداد</label><input id="ta-prep" value="${esc(g.prep ?? G().full_name ?? "")}"></div>
-      <label class="row" style="grid-column:1/-1"><input type="checkbox" id="ta-cal" ${g.cal === false ? "" : "checked"}> إضافة مواعيد اجتماعات اللجنة الفنية من التقويم (اللي مو مكتوبة في الملفات)</label>
-      <div class="f"><label for="ta-hn">رئيس اللجنة الفنية المشتركة (اختياري)</label><input id="ta-hn" value="${esc(g.hn || "")}" placeholder="الاسم بدون أ."></div>
-    </div>`;
-  if (!(await modal({ title: "📚 تجميع إنجازات الفصل", body: box, actions: [{ label: "إلغاء", value: false }, { label: "معاينة وطباعة", kind: "primary", value: true }] }))) return;
-  const v = (id) => $("#" + id, box).value.trim();
-  const keep = { title: v("ta-title"), prep: v("ta-prep"), hn: v("ta-hn"), cal: $("#ta-cal", box).checked };
-  try { await setGuideData("term_ach", keep); } catch (_) {}
-  const q = new URLSearchParams({ year: v("ta-y") || yr, term: v("ta-t"), section: sec?.id || "", title: keep.title, prep: keep.prep, hn: keep.hn, cal: keep.cal ? "1" : "0" });
-  go(`#/print/term-ach?${q}`);
-}
