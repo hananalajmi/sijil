@@ -24,6 +24,7 @@ async function photoBox(ids = []) {
 }
 
 export async function sharedAchievements(ctx) {
+  const pc = (part) => part.cols.filter((c) => !c[2]?.noPrint); // أعمدة الطباعة الشهرية
   const d = ctx.rec.data || {};
   const mName = monthName(d.month);
   const observer = d.observer_name || ctx.guide?.first_supervisor || FIRST_SUPERVISOR.name;
@@ -54,14 +55,14 @@ export async function sharedAchievements(ctx) {
         const rows0 = (d[part.key] || []).filter((r) => filledRow(part, r)).map((r, i) => [r, i]).sort(([x, i], [y, j]) => (x.date ? 0 : 1) - (y.date ? 0 : 1) || (x.date || "").localeCompare(y.date || "") || i - j).map(([r]) => r); // حسب التاريخ
         const rows = [];
         for (const [i, r] of (rows0.length ? rows0 : [{}]).entries()) {
-          const cells = part.cols.map(([c]) => `<td class="${c === "date" ? "c-date" : c === "task" ? "tl" : ""}">${c === "date" ? dateTxt(r) : nlbr(r[c])}</td>`).join("");
+          const cells = pc(part).map(([c]) => `<td class="${c === "date" ? "c-date" : c === "task" ? "tl" : ""}">${c === "date" ? dateTxt(r) : nlbr(r[c])}</td>`).join("");
           rows.push(`<tr><td class="c-n">${rows0.length ? i + 1 : 1}</td>${cells}${part.photos ? `<td class="c-ph">${await photoBox(r.photos)}</td>` : ""}</tr>`);
         }
         const title = `<div class="sa-sub2">${esc(part.head)}</div>${part.note ? `<div class="sa-note">${esc(part.note)}</div>` : ""}`;
         // عرض الأعمدة: م ثابت، التاريخ ثابت، الصور بحجم الصورة المختار، والباقي يتوزع
-        const colgroup = `<colgroup><col style="width:9mm">${part.cols.map(([c]) => `<col${c === "date" ? ' style="width:31mm"' : c === "guide" && part.key === "tasks" ? ' style="width:45mm"' : ""}>`).join("")}${part.photos ? `<col style="width:${size.w + 4}mm">` : ""}</colgroup>`;
+        const colgroup = `<colgroup><col style="width:9mm">${pc(part).map(([c]) => `<col${c === "date" ? ' style="width:31mm"' : c === "guide" && part.key === "tasks" ? ' style="width:45mm"' : ""}>`).join("")}${part.photos ? `<col style="width:${size.w + 4}mm">` : ""}</colgroup>`;
         parts.push({ table: { before: withHead(title), cls: `grid sa-t ${part.photos ? "with-ph" : ""} sa-${part.key}`, colgroup,
-          thead: `<tr><th class="c-n">م</th>${part.cols.map(([c, l]) => `<th class="${c === "date" ? "c-date" : ""}">${esc(l)}</th>`).join("")}${part.photos ? '<th class="c-ph">الصور</th>' : ""}</tr>`, rows } });
+          thead: `<tr><th class="c-n">م</th>${pc(part).map(([c, l]) => `<th class="${c === "date" ? "c-date" : ""}">${esc(l)}</th>`).join("")}${part.photos ? '<th class="c-ph">الصور</th>' : ""}</tr>`, rows } });
       }
     }
     // البند كاملاً لا يُقسم بين صفحتين

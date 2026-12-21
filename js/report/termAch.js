@@ -71,6 +71,13 @@ export async function termAchContext(p) {
     const om = (rows.office_meetings ||= new Map()), cur = [...om.values()];
     for (const m of await committeeMeetings(months)) if (!hasMeetingOn(cur, m.date)) om.set("cal|" + m.date, { ...m, photos: [] });
   }
+  // البنود: إذا ما انكتبت في صف الاجتماع، تُؤخذ من «التقرير الأسبوعي للتوجيه الفني» لنفس تاريخ الاجتماع
+  const wm = all.length || rows.office_meetings?.size ? (await api.list({ kind: "shared_achievements" }).catch(() => [])).filter((r) => r.data?.doc === "weekly_meeting" && r.data?.meeting_date) : [];
+  for (const m of (rows.office_meetings || new Map()).values()) {
+    if (norm(m.items) || !m.date) continue;
+    const w = wm.find((r) => r.data.meeting_date === m.date && (r.data.items || []).length);
+    if (w) m.items = w.data.items.join("\n");
+  }
   const byDate = (a) => a.map((r, i) => [r, i]).sort(([x, i], [y, j]) => (x.date ? 0 : 1) - (y.date ? 0 : 1) || (x.date || "").localeCompare(y.date || "") || i - j).map(([r]) => r);
   const observer = all.map((r) => r.data?.observer_name).filter(Boolean).pop() || G().first_supervisor || FIRST_SUPERVISOR.name;
   return {
@@ -123,10 +130,23 @@ export async function termAch(ctx) {
       thead: `<tr>${cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}</tr>`, rows } };
   };
   const C = (k) => PARTS[k].cols;
+  // اجتماعات اللجنة الفنية: اليوم والتاريخ | الصور | البنود
+  const meetTable = async () => {
+    const list = R("office_meetings"); if (!list.length) return null;
+    const rows = [];
+    for (const r of list) {
+      const pics = []; for (const id of (r.photos || []).slice(0, 4)) pics.push(`<div class="ta-mpc">${await img(id, "ta-pimg")}</div>`);
+      const its = String(r.items || "").split("\n").map((x) => x.replace(/^[\s\-•\d.)]+/, "").trim()).filter(Boolean);
+      rows.push(`<tr><td class="c-date"><b>${dateTxt(r)}</b>${norm(r.meeting) && !/اللجن[ةه]\s*الفني[ةه]/.test(r.meeting) ? `<div class="ta-mn">${nlbr(r.meeting)}</div>` : ""}</td>
+        <td class="c-mph">${pics.length ? `<div class="ta-mpics n${pics.length}">${pics.join("")}</div>` : ""}</td>
+        <td class="tl">${its.length ? `<ul class="ta-items">${its.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</td></tr>`);
+    }
+    return { table: { cls: "grid ta-t ta-meet", colgroup: '<colgroup><col style="width:30mm"><col style="width:68mm"><col></colgroup>', thead: "<tr><th>اليوم والتاريخ</th><th>الصور</th><th>البنود</th></tr>", rows } };
+  };
   const pick = (k, order) => order.map((c) => C(k).find(([x]) => x === c)).filter(Boolean);
   const sections = [
-    { t: "الاجتماعات", items: [
-      table("office_meetings", C("office_meetings"), "اجتماعات مكتب التوجيه واللجنة الفنية المشتركة"),
+    { t: "اجتماعات اللجنة الفنية", items: [
+      await meetTable(),
       table("team_meetings", C("team_meetings"), "اجتماعات الفرق")] },
     { t: "مجال الكتب والمناهج الدراسية", items: [{ bullets: bulletsHtml("books") }] },
     { t: "مجال المعلم والتنمية المهنية", items: [
@@ -143,7 +163,7 @@ export async function termAch(ctx) {
 
   // الصور: كل فعالية لها صور، بالتاريخ
   const photoRows = [];
-  for (const k of ["delivered", "attended", "office_meetings", "team_meetings", "pd"])
+  for (const k of ["delivered", "attended", "team_meetings", "pd"])
     for (const r of R(k)) if ((r.photos || []).length) photoRows.push({ k, r });
   photoRows.sort((a, b) => (a.r.date || "9").localeCompare(b.r.date || "9"));
 

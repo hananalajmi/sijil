@@ -633,3 +633,8 @@
 .t-ta .ta-end { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font-weight: 700; font-size: 12.5pt; line-height: 1.7; margin-top: 12mm; }
 .t-ta .ta-empty { text-align: center; padding: 20mm 0; font-size: 14pt; }
 .t-ta.bw .ta-red { color: #000; }
+.t-ta table.ta-meet td { vertical-align: middle; }
+.t-ta .ta-mn { font-size: 10.5pt; margin-top: 1.5mm; color: #444; }
+.t-ta .ta-mpics { display: grid; gap: 1.5mm; grid-template-columns: 1fr 1fr; } .t-ta .ta-mpics.n1 { grid-template-columns: 1fr; }
+.t-ta .ta-mpc { aspect-ratio: 4 / 3; overflow: hidden; border: .6pt solid #9fb4d4; background: #f4f6fa; }
+.t-ta .ta-items { margin: 0; padding-inline-start: 5mm; line-height: 1.6; } .t-ta .ta-items li { margin-bottom: .6mm; }

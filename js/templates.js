@@ -113,7 +113,7 @@ export const SHARED_ACH = {
     { key: "activities", title: "مجال المسابقات والأنشطة الطلابية", parts: [{ type: "bullets", key: "activities" }] },
     { key: "guide", title: "مجال الموجه الفني", parts: [
       { type: "table", key: "office_meetings", head: "أ- اجتماع مكتب التوجيه", photos: true,
-        cols: [["meeting", "الاجتماع"], D, ["place", "المكان"], ["target", "الفئة المستهدفة"], ["manager", "إدارة الندوة والاجتماع"]] },
+        cols: [["meeting", "الاجتماع"], D, ["place", "المكان"], ["target", "الفئة المستهدفة"], ["manager", "إدارة الندوة والاجتماع"], ["items", "أبرز البنود (للتجميع الفصلي)", { noPrint: true }]] },
       { type: "table", key: "team_meetings", head: "ب- اجتماعات الفرق", photos: true,
         cols: [["team", "اسم الفريق"], D, ["place", "المكان"], ["manager", "ادارة الاجتماع"], ["guide", "اسم الموجه"]] },
       { type: "table", key: "delivered", head: "ج- فعاليات وأنشطة قدمها الموجه :", note: "( أعمال أدارها وقدمها الموجه )", photos: true,
