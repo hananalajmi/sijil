@@ -108,7 +108,8 @@ export const SHARED_ACH = {
     { key: "teacher", title: "مجال المعلم", parts: [
       { type: "bullets", key: "teacher", sub: "الأداء في التعليم بالفصل:" }] },
       // جدول «التنمية المهنية» (pd) أُزيل بطلب المشرفة؛ بياناته القديمة باقية في الملفات ولا تظهر
-    { key: "books", title: "مجال الكتب والمناهج الدراسية", parts: [{ type: "bullets", key: "books" }] },
+    { key: "books", title: "مجال الكتب والمناهج الدراسية", parts: [{ type: "bullets", key: "books" },
+      { type: "table", key: "books_ph", head: "توثيق بالصور", photos: true, cols: [["work", "العمل"], D, ["guide", "اسم الموجه"]] }] },
     { key: "exams", title: "مجال التقويم والامتحانات", parts: [{ type: "bullets", key: "exams" }] },
     { key: "activities", title: "مجال المسابقات والأنشطة الطلابية", parts: [{ type: "bullets", key: "activities" }] },
     { key: "guide", title: "مجال الموجه الفني", parts: [

@@ -640,3 +640,4 @@
 .t-ta .ta-items { margin: 0; padding-inline-start: 5mm; line-height: 1.6; } .t-ta .ta-items li { margin-bottom: .6mm; }
 .t-ta table.ta-books td.ta-area { font-weight: 700; text-align: center; vertical-align: middle; color: var(--ta-navy); }
 .t-ta .ta-ach { margin-bottom: 1.6mm; } .t-ta .ta-ach:last-child { margin-bottom: 0; }
+.t-ta .ta-dt { color: #555; font-size: 10.5pt; }
