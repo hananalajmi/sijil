@@ -77,7 +77,7 @@ export default async function (main, { id, params }) {
     const tableEditor = (part) => `<div class="tbl-wrap"><table class="data sa-t" data-tkey="${part.key}"><thead><tr><th class="c-n">م</th>${part.cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}${part.photos ? "<th>الصور</th>" : ""}</tr></thead><tbody>
       ${(part.cols.some(([c]) => c === "date") ? byDate(d[part.key] || []) : (d[part.key] || [])).map((r, i) => `<tr data-id="${r.id}"><td class="sa-act"><b>${i + 1}</b><button type="button" class="btn small ghost" data-cp title="نسخ لشهر آخر" aria-label="نسخ لشهر آخر">📋</button><button class="btn small ghost" data-dup title="تكرار" aria-label="تكرار">⧉</button><button class="btn small ghost" data-del aria-label="حذف الصف">✕</button></td>${part.cols.map((c) => cellInput(part, r, c)).join("")}${part.photos ? photoBox(part, r) : ""}</tr>`).join("")
         || `<tr><td colspan="${part.cols.length + (part.photos ? 2 : 1)}" class="hint">لا توجد صفوف بعد.</td></tr>`}</tbody></table></div>
-      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small" data-addr="${part.key}">+ صف</button><button class="btn small" data-cpart="${part.key}">📋 نسخ الجزء كله لشهر آخر</button></div>`;
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small" data-addr="${part.key}">+ صف</button>${part.key === "office_meetings" ? '<button class="btn small" data-calmeet>📅 مواعيد اللجنة الفنية من التقويم</button>' : ""}<button class="btn small" data-cpart="${part.key}">📋 نسخ الجزء كله لشهر آخر</button></div>`;
 
     body.innerHTML = `
       <section class="panel sa-top"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:center">
@@ -109,7 +109,7 @@ export default async function (main, { id, params }) {
     if (!canFill) { // غير محدد من المشرف: يقرأ الملف ولا يعدّله
       $(".sa-top", body).insertAdjacentHTML("afterbegin", `<div class="alert" style="margin-bottom:10px"><span>تعبئة هذا الملف لمن يحددهم ${recSec ? "مشرف القسم" : "المشرف"}. يمكنك الاطلاع والطباعة فقط.</span></div>`);
       $$("input, select, textarea", body).forEach((x) => { x.disabled = true; });
-      $$("[data-addb], [data-addr], [data-del], [data-dup], [data-pick], [data-clr], [data-cp], [data-cpart], .sa-x, .sa-add, #mine, #seed", body).forEach((x) => x.remove());
+      $$("[data-addb], [data-addr], [data-del], [data-dup], [data-pick], [data-clr], [data-cp], [data-cpart], [data-calmeet], .sa-x, .sa-add, #mine, #seed", body).forEach((x) => x.remove());
       const hideBar = () => document.querySelectorAll("#approve, #unapprove, #trash").forEach((x) => { x.hidden = true; x.style.display = "none"; });
       hideBar(); setTimeout(hideBar, 0); setTimeout(hideBar, 300);
       return;
@@ -156,6 +156,15 @@ export default async function (main, { id, params }) {
       toast([done.length ? "تم النسخ: " + done.join("، ") : "", skipped.length ? "ما انسخ في: " + skipped.join("، ") : ""].filter(Boolean).join(" — "));
     };
     const partOf = (key) => SHARED_ACH.sections.flatMap((x) => x.parts).find((p) => p.key === key);
+    const cm = $("[data-calmeet]", body);
+    if (cm) cm.onclick = async () => {
+      const { committeeMeetings, hasMeetingOn } = await import("../report/termAch.js");
+      const m = ed.rec.data.month; const cur = ed.rec.data.office_meetings || [];
+      const add = (await committeeMeetings([m])).filter((x) => !hasMeetingOn(cur, x.date));
+      if (!add.length) return toast(`ما في مواعيد جديدة للجنة الفنية في ${mLabel(m)} بالتقويم`);
+      ed.change((x) => { x.data.office_meetings = [...(x.data.office_meetings || []).filter((r) => Object.entries(r).some(([k, v]) => k !== "id" && k !== "photos" && String(v || "").trim()) || (r.photos || []).length), ...add.map((a) => ({ id: uid(), ...a, photos: [] }))]; }, { immediate: true });
+      ed.redraw(); toast(`أُضيف ${add.length} اجتماع من التقويم — كمّلي المكان والإدارة`);
+    };
     $$("[data-cpart]", body).forEach((b) => (b.onclick = () => { const part = partOf(b.dataset.cpart); copyToMonths(part, ed.rec.data[part.key] || []); }));
     $$("[data-cp]", body).forEach((b) => (b.onclick = () => {
       const holder = b.closest("[data-bkey], [data-tkey]"), key = holder.dataset.bkey || holder.dataset.tkey, rid = b.closest("[data-id]").dataset.id;
@@ -330,12 +339,13 @@ async function termAchModal(sec) {
       <div class="f"><label for="ta-t">الفصل الدراسي</label><select id="ta-t"><option ${defTerm === "الأول" ? "selected" : ""}>الأول</option><option ${defTerm === "الثاني" ? "selected" : ""}>الثاني</option></select></div>
       <div class="f" style="grid-column:1/-1"><label for="ta-title">عنوان الملف</label><input id="ta-title" value="${esc(g.title || "")}" placeholder="إنجازات التوجيه الفني لمادة ..."></div>
       <div class="f"><label for="ta-prep">إعداد</label><input id="ta-prep" value="${esc(g.prep ?? G().full_name ?? "")}"></div>
+      <label class="row" style="grid-column:1/-1"><input type="checkbox" id="ta-cal" ${g.cal === false ? "" : "checked"}> إضافة مواعيد اجتماعات اللجنة الفنية من التقويم (اللي مو مكتوبة في الملفات)</label>
       <div class="f"><label for="ta-hn">رئيس اللجنة الفنية المشتركة (اختياري)</label><input id="ta-hn" value="${esc(g.hn || "")}" placeholder="الاسم بدون أ."></div>
     </div>`;
   if (!(await modal({ title: "📚 تجميع إنجازات الفصل", body: box, actions: [{ label: "إلغاء", value: false }, { label: "معاينة وطباعة", kind: "primary", value: true }] }))) return;
   const v = (id) => $("#" + id, box).value.trim();
-  const keep = { title: v("ta-title"), prep: v("ta-prep"), hn: v("ta-hn") };
+  const keep = { title: v("ta-title"), prep: v("ta-prep"), hn: v("ta-hn"), cal: $("#ta-cal", box).checked };
   try { await setGuideData("term_ach", keep); } catch (_) {}
-  const q = new URLSearchParams({ year: v("ta-y") || yr, term: v("ta-t"), section: sec?.id || "", title: keep.title, prep: keep.prep, hn: keep.hn });
+  const q = new URLSearchParams({ year: v("ta-y") || yr, term: v("ta-t"), section: sec?.id || "", title: keep.title, prep: keep.prep, hn: keep.hn, cal: keep.cal ? "1" : "0" });
   go(`#/print/term-ach?${q}`);
 }

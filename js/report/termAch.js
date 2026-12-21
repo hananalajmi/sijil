@@ -4,7 +4,7 @@
 import { api } from "../api.js";
 import { esc, fmtDateSlash, dayName } from "../ui.js";
 import { SHARED_ACH, MONTHLY_ACH, COVER_LINES, FIRST_SUPERVISOR } from "../templates.js";
-import { G } from "../store.js";
+import { G, officialDates } from "../store.js";
 import { val, img, headLogos, logoRow } from "./builders.js";
 
 export const TERM_MONTHS = { "الأول": [9, 10, 11, 12, 1], "الثاني": [2, 3, 4, 5, 6] };
@@ -19,6 +19,23 @@ export function termMonthList(year, term) {
   const [a, b] = String(year || "").split("-").map(Number);
   return TERM_MONTHS[termKey(term)].map((m) => `${m >= 8 ? a : b}-${String(m).padStart(2, "0")}`);
 }
+
+// مواعيد اجتماعات اللجنة الفنية من التقويم (التواريخ الثابتة + تواريخي الهامة) لأشهر معينة، كصفوف جدول «اجتماع مكتب التوجيه»
+const isCommittee = (t) => /اللجن[ةه]\s*الفني[ةه]/.test(t || "");
+export async function committeeMeetings(months) {
+  const inM = (d) => months.includes(String(d || "").slice(0, 7));
+  const out = [];
+  for (const o of officialDates()) if ((isCommittee(o.title) || isCommittee(o.details)) && inM(o.from))
+    out.push({ meeting: o.details || o.title, date: o.from, date_to: o.to > o.from ? o.to : "", place: "", target: "", manager: "" });
+  const mine = await api.list({ kind: "important_date" }).catch(() => []);
+  for (const r of mine) if (isCommittee(r.title) && inM(r.record_date))
+    out.push({ meeting: r.title, date: r.record_date, date_to: r.data?.end_date > r.record_date ? r.data.end_date : "", place: r.data?.place || "", target: r.data?.target || "", manager: r.data?.manager || "" });
+  // تاريخ واحد = اجتماع واحد (تفاصيل تاريخي الهام أولى لأنها أكمل)
+  const byDate = new Map(); for (const x of out) { const ex = byDate.get(x.date); if (!ex || (x.place && !ex.place)) byDate.set(x.date, ex ? { ...ex, ...Object.fromEntries(Object.entries(x).filter(([, v]) => v)) } : x); }
+  return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+// هل في الجدول اجتماع للجنة بنفس التاريخ؟
+export const hasMeetingOn = (rows, date) => (rows || []).some((r) => r.date === date && (isCommittee(r.meeting) || !norm(r.meeting) || /اجتماع/.test(r.meeting || "")));
 
 export async function termAchContext(p) {
   const months = termMonthList(p.year, p.term);
@@ -49,6 +66,10 @@ export async function termAchContext(p) {
         }
       }
     }
+  }
+  if (p.cal !== "0") {
+    const om = (rows.office_meetings ||= new Map()), cur = [...om.values()];
+    for (const m of await committeeMeetings(months)) if (!hasMeetingOn(cur, m.date)) om.set("cal|" + m.date, { ...m, photos: [] });
   }
   const byDate = (a) => a.map((r, i) => [r, i]).sort(([x, i], [y, j]) => (x.date ? 0 : 1) - (y.date ? 0 : 1) || (x.date || "").localeCompare(y.date || "") || i - j).map(([r]) => r);
   const observer = all.map((r) => r.data?.observer_name).filter(Boolean).pop() || G().first_supervisor || FIRST_SUPERVISOR.name;
