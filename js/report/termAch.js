@@ -126,7 +126,7 @@ export async function termAch(ctx) {
     const part = PARTS[k], list = R(k);
     if (!list.length) return null;
     const rows = list.map((r) => `<tr>${cols.map(([c]) => `<td class="${c === "date" ? "c-date" : c === "task" ? "tl" : ""}">${c === "date" ? dateTxt(r) : nlbr(r[c])}</td>`).join("")}</tr>`);
-    return { sub, table: { cls: `grid ta-t ta-${part.key}`, colgroup: `<colgroup>${cols.map(([c]) => `<col${c === "date" ? ' style="width:28mm"' : ""}>`).join("")}</colgroup>`,
+    return { sub, table: { cls: `grid ta-t ta-${part.key}`, colgroup: `<colgroup>${cols.map(([c]) => `<col${c === "date" ? ' style="width:28mm"' : c === "guide" && k !== "tasks" ? ' style="width:30mm"' : ""}>`).join("")}</colgroup>`,
       thead: `<tr>${cols.map(([, l]) => `<th>${esc(l)}</th>`).join("")}</tr>`, rows } };
   };
   const C = (k) => PARTS[k].cols;
@@ -159,14 +159,14 @@ export async function termAch(ctx) {
       await meetTable(),
       table("team_meetings", C("team_meetings"), "اجتماعات الفرق")] },
     { t: "مجال الكتب والمناهج الدراسية", items: [booksTable()] },
-    { t: "مجال المعلم والتنمية المهنية", items: [
-      { bullets: bulletsHtml("teacher") },
-      table("delivered", [["guide", "اسم الموجه"], ["event", "الفعالية (ورشة – دورة – توطين – اجتماع)"], ["date", "اليوم والتاريخ"], ["place", "المكان"], ["target", "الفئة المستهدفة"]], "الورش والدورات والفعاليات التي قدمها الموجهون"),
+    { t: "مجال المعلم", items: [{ bullets: bulletsHtml("teacher") }] },
+    { t: "مجال المتعلم", items: [{ bullets: bulletsHtml("learner") }] },
+    { t: "مجال الإنماء المهني", items: [
+      table("delivered", [["guide", "اسم الموجه"], ["event", "الفعالية"], ["date", "اليوم والتاريخ"], ["place", "المكان"], ["target", "الفئة المستهدفة"]], "الورش والدورات والفعاليات التي قدمها الموجهون"),
       table("attended", [["guide", "اسم الموجه"], ["event", "الفعالية"], ["date", "اليوم والتاريخ"], ["place", "المكان"]], "الدورات والمؤتمرات والملتقيات والورش التي حضرها الموجهون"),
       table("pd", [["event", "العمل ( الفعالية )"], ["date", "اليوم والتاريخ"], ["target", "الفئة المستهدفة"], ["presenter", "تقديم مركز العمل"]], "التنمية المهنية")] },
     { t: "مجال الأنشطة والمسابقات", items: [{ bullets: bulletsHtml("activities") }] },
     { t: "مجال التقويم والامتحانات", items: [{ bullets: bulletsHtml("exams") }] },
-    { t: "مجال المتعلم", items: [{ bullets: bulletsHtml("learner") }] },
     { t: "مجال مشرفي المختبرات", items: [{ bullets: bulletsHtml("labs") }] },
     { t: "أعمال الموجهين في مكتب التوجيه والفرق", items: [table("tasks", pick("tasks", ["guide", "task"]))] },
   ].map((s) => ({ ...s, items: s.items.filter((x) => x && (x.table || x.bullets?.length)) })).filter((s) => s.items.length);
