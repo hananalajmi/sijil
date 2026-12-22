@@ -104,7 +104,7 @@ const wrapPlain = (html, n) => html.replace(/>\d\d<\/span><\/div>\s*<\/div>\s*$/
 async function list(main) {
   ensureCss();
   main.innerHTML = `<div class="container"><div class="page-head"><div><h1>مجلة إنجازات اللجنة الفنية</h1><div class="sub">تُبنى تلقائياً لكل شهر من ملف «الإنجازات الشهرية»</div></div></div><div id="out"><p class="hint">جارٍ التحميل…</p></div></div>`;
-  const rows = (await api.list({ kind: KIND })).sort((a, b) => (b.data?.month || "").localeCompare(a.data?.month || ""));
+  const seen = new Set(); const rows = (await api.list({ kind: KIND })).filter((r) => /^\d{4}-\d{2}$/.test(r.data?.month || "") && !r.section_id && !seen.has(r.data.month) && seen.add(r.data.month)).sort((a, b) => (b.data?.month || "").localeCompare(a.data?.month || ""));
   $("#out", main).innerHTML = rows.length ? `<div class="hub-grid">${rows.map((r) => `<div class="hub-card"><a class="hub-main" href="#/magazine/${r.id}"><span class="hub-t"><b>مجلة ${esc(mLabel(r.data?.month))}</b><small>${esc(r.academic_year || "")}</small></span></a></div>`).join("")}</div>`
     : `<div class="empty"><h2>لا توجد ملفات إنجازات شهرية بعد</h2><p>ابدئي من «الإنجازات الشهرية» وستظهر مجلة الشهر هنا تلقائياً.</p><a class="btn primary" href="#/monthly-ach">الإنجازات الشهرية</a></div>`;
 }
