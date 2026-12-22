@@ -18,7 +18,7 @@ const ROUTES = {
   schools: () => import("./views/schools.js"),
   "teacher-visits": () => import("./views/teacherVisit.js"), "school-visits": () => import("./views/schoolVisit.js"),
   exams: () => import("./views/exams.js"),
-  weekly: () => import("./views/weeklyReport.js"), "monthly-ach": () => import("./views/sharedAch.js"), "monthly-ach-old": () => import("./views/monthlyAch.js"), compile: () => import("./views/monthlyAch.js"), monthly: () => import("./views/plans.js"),
+  weekly: () => import("./views/weeklyReport.js"), "monthly-ach": () => import("./views/sharedAch.js"), magazine: () => import("./views/magazine.js"), "monthly-ach-old": () => import("./views/monthlyAch.js"), compile: () => import("./views/monthlyAch.js"), monthly: () => import("./views/plans.js"),
   "stats-visits": () => import("./views/stats.js"), "stats-theory": () => import("./views/stats.js"), "stats-practical": () => import("./views/stats.js"),
   events: () => import("./views/events.js"), approved: () => import("./views/archive.js"),
   forms: () => import("./views/forms.js"), sign: () => import("./views/sign.js"),
