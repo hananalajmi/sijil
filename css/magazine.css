@@ -1,0 +1,23 @@
+/* مجلة الإنجازات */
+.mag-holder{margin:0 auto 22px;max-width:794px;width:100%}
+.mag-bar{display:flex;align-items:center;gap:8px;padding:6px 2px;font-weight:600}
+.mag-bar .grow,.mag .grow{flex:1}
+.mag-scale{margin:0 auto;box-shadow:0 2px 14px rgba(16,42,82,.18);border-radius:4px;overflow:hidden;background:#fff}
+.mag-page{width:794px;height:1123px;transform-origin:top right;direction:rtl}
+.mag-scale{direction:ltr}
+.mag-page{direction:rtl}
+.mag-edit{display:inline;outline:none;border-radius:6px;padding:0 4px}
+.mag-edit:focus{background:#fff8dc;box-shadow:0 0 0 2px #d6b75a}
+.mag-x{position:absolute;top:4px;left:4px;border:0;border-radius:50%;width:24px;height:24px;background:rgba(16,42,82,.8);color:#fff;cursor:pointer}
+.mag-add-photo,.mag-del-card{display:inline-block;margin:6px 6px 0 0;border:1px solid #d6b75a;background:#faf7ec;color:#102a52;border-radius:8px;padding:2px 12px;font:600 14px inherit;cursor:pointer}
+.mag-del-card{border-color:#c0392b;color:#c0392b}
+@media print{
+  @page{size:A4;margin:0}
+  .no-print,.mag-bar,.page-head,.recbar{display:none!important}
+  body.mag-printing *{visibility:hidden}
+  body.mag-printing .mag,body.mag-printing .mag *{visibility:visible}
+  body.mag-printing .mag{position:absolute;inset:0 auto auto 0;width:794px;padding:0;margin:0}
+  .mag-holder{max-width:none;width:794px!important;margin:0;page-break-after:always;break-after:page}
+  .mag-scale{box-shadow:none;width:794px!important;height:1123px!important;overflow:hidden}
+  .mag-page{transform:none!important}
+}
