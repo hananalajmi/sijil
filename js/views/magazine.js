@@ -63,7 +63,7 @@ function buildPages(rec) {
   const d = rec.data || {}, mg = d.magazine || {};
   const month = mLabel(d.month);
   const P = []; // {id, title, render(n)}
-  P.push({ id: "cover", title: "الغلاف", cover: true, html: () => sub(T.cover, { PILL: `إنجازات شهر ${esc(month)}`, YEAR: `العام الدراسي ${esc(rec.academic_year || "")}` }) });
+  P.push({ id: "cover", title: "الغلاف", cover: true, html: () => sub(T.cover, { PILL: d.periodLabel ? esc(d.periodLabel) : `إنجازات شهر ${esc(month)}`, YEAR: `العام الدراسي ${esc(rec.academic_year || "")}` }) });
   P.push({ id: "toc", title: "فهرس المحتويات", toc: true });
   P.push({ id: "report", title: "نبذة عن التقرير", html: () => T.report, plain: true });
   P.push({ id: "about", title: "نبذة عن اللجنة وأهدافها", html: () => T.about, plain: true });
@@ -71,12 +71,12 @@ function buildPages(rec) {
   // اجتماعات اللجنة: من جدول اجتماعات مكتب التوجيه واجتماعات الفرق
   const office = (d.office_meetings || []).filter((r) => (r.meeting || "").trim());
   const teams = (d.team_meetings || []).filter((r) => (r.team || "").trim());
-  P.push({ id: "meetings", title: "اجتماعات اللجنة الفنية المشتركة", icon: "M17 20h4v-2a4 4 0 00-3-3.9M9 11a4 4 0 100-8 4 4 0 000 8zM3 20v-2a4 4 0 014-4h4a4 4 0 014 4v2", html: (n) => shell("اجتماعات اللجنة الفنية المشتركة", this_icon("meetings"), (office.length ? table(["الاجتماع", "اليوم والتاريخ", "المكان", "الفئة المستهدفة", "إدارة الاجتماع"], office.map((r) => [esc(r.meeting), rowDate(r), esc(r.place || ""), esc(r.target || ""), esc(r.manager || "")]), 15) : "") + (teams.length ? pill("اجتماعات الفرق") + table(["الفريق", "اليوم والتاريخ", "المكان", "إدارة الاجتماع", "الموجه"], teams.map((r) => [esc(r.team), rowDate(r), esc(r.place || ""), esc(r.manager || ""), esc(r.guide || "")]), 15) : "") || note("لا توجد اجتماعات مسجلة لهذا الشهر في ملف الإنجازات الشهرية."), n) });
+  P.push({ id: "meetings", title: "اجتماعات اللجنة الفنية المشتركة", icon: "M17 20h4v-2a4 4 0 00-3-3.9M9 11a4 4 0 100-8 4 4 0 000 8zM3 20v-2a4 4 0 014-4h4a4 4 0 014 4v2", html: (n) => shell("اجتماعات اللجنة الفنية المشتركة", this_icon("meetings"), (office.length ? table(["الاجتماع", "اليوم والتاريخ", "المكان", "الفئة المستهدفة", "إدارة الاجتماع"], office.map((r) => [esc(r.meeting), rowDate(r), esc(r.place || ""), esc(r.target || ""), esc(r.manager || "")]), 15) : "") + (teams.length ? pill("اجتماعات الفرق") + table(["الفريق", "اليوم والتاريخ", "المكان", "إدارة الاجتماع", "الموجه"], teams.map((r) => [esc(r.team), rowDate(r), esc(r.place || ""), esc(r.manager || ""), esc(r.guide || "")]), 15) : "") || note("لا توجد اجتماعات مسجلة في هذه المجلة في ملف الإنجازات الشهرية."), n) });
 
   for (const dm of DOMAINS) {
     const list = filled(d[dm.key]);
     const groups = chunk(bulletRows(list), dm.key === "teacher" ? 6 : 9);
-    groups.forEach((g, gi) => P.push({ id: `${dm.key}-t${gi}`, group: dm.key, title: dm.title, icon: dm.icon, html: (n) => shell(dm.title, dm.icon, (g.length ? table(["ما تم إنجازه"], g, 16) : note("لا توجد بنود مسجلة لهذا الشهر.")) + (dm.key === "teacher" && gi === groups.length - 1 && (d.pd || []).some((r) => (r.event || "").trim()) ? pill("التنمية المهنية") + table(["الفعالية", "اليوم والتاريخ", "الفئة المستهدفة", "التقديم"], d.pd.filter((r) => (r.event || "").trim()).map((r) => [esc(r.event), rowDate(r), esc(r.target || ""), esc(r.presenter || "")]), 15) : ""), n) }));
+    groups.forEach((g, gi) => P.push({ id: `${dm.key}-t${gi}`, group: dm.key, title: dm.title, icon: dm.icon, html: (n) => shell(dm.title, dm.icon, (g.length ? table(["ما تم إنجازه"], g, 16) : note("لا توجد بنود مسجلة في هذه المجلة.")) + (dm.key === "teacher" && gi === groups.length - 1 && (d.pd || []).some((r) => (r.event || "").trim()) ? pill("التنمية المهنية") + table(["الفعالية", "اليوم والتاريخ", "الفئة المستهدفة", "التقديم"], d.pd.filter((r) => (r.event || "").trim()).map((r) => [esc(r.event), rowDate(r), esc(r.target || ""), esc(r.presenter || "")]), 15) : ""), n) }));
     // بطاقات المساهمات: تلقائية من جداول الشهر (مجال المعلم) + بطاقات يدوية
     const auto = [];
     if (dm.key === "teacher") {
@@ -101,7 +101,22 @@ function tocHtml(visible, n) {
 const wrapPlain = (html, n) => html.replace(/>\d\d<\/span><\/div>\s*<\/div>\s*$/, `>${String(n).padStart(2, "0")}</span></div></div>`);
 
 // ---- القائمة
-async function list(main) {
+const MERGE_KEYS = ["books", "teacher", "activities", "exams", "pd", "office_meetings", "team_meetings", "delivered", "attended"];
+async function monthlyRecs() {
+  const seen = new Set();
+  const all = (await api.list({ kind: KIND })).filter((r) => /^\d{4}-\d{2}$/.test(r.data?.month || "") && !r.section_id && !seen.has(r.data.month) && seen.add(r.data.month)).sort((a, b) => a.data.month.localeCompare(b.data.month));
+  const last = all[all.length - 1];
+  return last ? all.filter((r) => r.academic_year === last.academic_year) : [];
+}
+function mergeRecs(recs, host) {
+  const data = { ...(host.data || {}) };
+  MERGE_KEYS.forEach((k) => { data[k] = recs.flatMap((r) => r.data?.[k] || []); });
+  const a = recs[0].data.month, b = recs[recs.length - 1].data.month;
+  data.periodLabel = a === b ? `إنجازات شهر ${mLabel(a)}` : `إنجازات الفترة من ${mLabel(a)} إلى ${mLabel(b)}`;
+  data.magazine = host.data?.magazine;
+  return { ...host, data };
+}
+async function list_old(main) {
   ensureCss();
   main.innerHTML = `<div class="container"><div class="page-head"><div><h1>مجلة إنجازات اللجنة الفنية</h1><div class="sub">تُبنى تلقائياً لكل شهر من ملف «الإنجازات الشهرية»</div></div></div><div id="out"><p class="hint">جارٍ التحميل…</p></div></div>`;
   const seen = new Set(); const rows = (await api.list({ kind: KIND })).filter((r) => /^\d{4}-\d{2}$/.test(r.data?.month || "") && !r.section_id && !seen.has(r.data.month) && seen.add(r.data.month)).sort((a, b) => (b.data?.month || "").localeCompare(a.data?.month || ""));
@@ -110,20 +125,26 @@ async function list(main) {
 }
 
 export default async function (main, { id }) {
-  if (!id) return list(main);
   ensureCss();
+  const combined = !id; let recs = [];
+  if (combined) {
+    main.innerHTML = `<div class="container"><p class="hint">جارٍ تجميع إنجازات كل الأشهر…</p></div>`;
+    recs = await monthlyRecs();
+    if (!recs.length) { main.innerHTML = `<div class="container"><div class="empty"><h2>لا توجد ملفات إنجازات شهرية بعد</h2><p>ابدئي من «الإنجازات الشهرية» وستُجمع إنجازات كل الأشهر هنا تلقائياً.</p><a class="btn primary" href="#/monthly-ach">الإنجازات الشهرية</a></div></div>`; return; }
+    id = recs[recs.length - 1].id;
+  }
   const rec = await api.get(id);
   if (!rec || rec.kind !== KIND) { main.innerHTML = `<div class="container"><div class="empty">الملف غير موجود</div></div>`; return; }
   const ed = recordEditor(rec, { merge: true, onMerged: () => draw() });
   const mgOf = () => (ed.rec.data.magazine ||= {});
   const change = (fn) => ed.change((x) => { fn((x.data.magazine ||= {})); }, { immediate: true });
 
-  main.innerHTML = `<div class="container mag"><div class="recbar no-print"><a class="btn icon-btn" href="#/magazine" aria-label="رجوع">→</a><span class="grow"></span>
-      <a class="btn" id="goach" href="#/monthly-ach/${rec.id}">تعديل البيانات في الإنجازات الشهرية</a>
+  main.innerHTML = `<div class="container mag"><div class="recbar no-print"><a class="btn icon-btn" href="${combined ? "#/monthly-ach" : "#/magazine"}" aria-label="رجوع">→</a><span class="grow"></span>
+      <a class="btn" id="goach" href="#/monthly-ach${combined ? "" : "/" + rec.id}">تعديل البيانات في الإنجازات الشهرية</a>
       <select id="addc" class="btn" aria-label="إضافة مساهمة"><option value="">+ مساهمة…</option>${DOMAINS.map((d) => `<option value="${d.key}">${esc(d.title)}</option>`).join("")}</select>
       <select id="restore" class="btn" aria-label="استرجاع صفحة"><option value="">استرجاع صفحة محذوفة…</option></select>
       <button class="btn primary" id="print">طباعة / PDF</button></div>
-    <div class="page-head"><div><h1>مجلة إنجازات ${esc(mLabel(rec.data?.month))}</h1><div class="sub">احذفي أي صفحة بزر «حذف الصفحة»، وأضيفي المساهمات بالصور من الأعلى. كل ما يُضاف للإنجازات الشهرية يظهر هنا تلقائياً.</div></div></div>
+    <div class="page-head"><div><h1>${combined ? "مجلة إنجازات اللجنة الفنية" : "مجلة إنجازات " + esc(mLabel(rec.data?.month))}</h1><div class="sub">${combined ? "تجمع إنجازات كل الأشهر. " : ""}احذفي أي صفحة بزر «حذف الصفحة»، وأضيفي المساهمات بالصور من الأعلى. كل ما يُضاف للإنجازات الشهرية يظهر هنا تلقائياً.</div></div></div>
     <div id="mag-pages"></div></div>`;
   $(".recbar", main).appendChild(savePill());
 
@@ -133,7 +154,7 @@ export default async function (main, { id }) {
   async function draw() {
     const y = window.scrollY;
     const mg = mgOf(); const hidden = new Set(mg.hidden || []);
-    const all = buildPages(ed.rec);
+    const all = buildPages(combined ? mergeRecs(recs.map((r) => (r.id === ed.rec.id ? ed.rec : r)), ed.rec) : ed.rec);
     const visible = all.filter((p) => !hidden.has(p.id) && !hidden.has(p.group ? p.group + "*" : p.id));
     const restore = $("#restore", main);
     const gone = all.filter((p) => hidden.has(p.id) || (p.group && hidden.has(p.group + "*")));
