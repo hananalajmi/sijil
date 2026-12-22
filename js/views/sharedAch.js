@@ -1,6 +1,7 @@
 // الإنجازات الشهرية المشتركة — «إنجازات التوجيه الفني للعلوم» (ملف واحد لكل شهر يعدّله كل الموجهين)
 // كل بند وكل صف قابل للتعديل من أي موجه؛ تُدمج التعديلات المتزامنة تلقائياً، ويُسجَّل من عدّل في سجل العمليات.
 import { api } from "../api.js";
+import { savePhotos } from "../photosave.js";
 import { state, G, setGuideData, fileUrl, canFillShared, inSection, canFillSection, isSectionSup } from "../store.js";
 import { sectionMembersModal } from "./sections.js";
 import { esc, $, $$, today, fmtDate, academicYearOf, MONTHS_AR, toast, modal, shrinkImage, confirmBox } from "../ui.js";
@@ -82,6 +83,7 @@ export default async function (main, { id, params }) {
     body.innerHTML = `
       <section class="panel sa-top"><div class="row" style="flex-wrap:wrap;gap:10px;align-items:center">
         <span class="pill acc">${recSec ? "ملف قسم: " + esc(recSec.name) : "ملف مشترك بين الموجهين"}</span>${canFill ? "" : '<span class="pill">للاطلاع فقط</span>'}<label for="sa-month" style="width:auto;margin:0"><b>الشهر</b></label><input type="month" id="sa-month" value="${esc(d.month || "")}" style="width:auto"><b>${esc(mLabel(d.month))}</b>
+        <button class="btn small" id="sa-save-ph" style="margin-inline-start:auto">🖼️ حفظ كل صور الملف</button>
         <span class="hint">أي تعديل يظهر للجميع، وتُدمج التعديلات المتزامنة تلقائياً. سجل العمليات يبيّن من عدّل ومتى.</span></div>
         <div class="form" style="margin-top:12px">
           <div class="f"><label for="sa-stage">المرحلة</label><input id="sa-stage" data-path="stage" value="${esc(d.stage || "")}"></div>
@@ -106,6 +108,15 @@ export default async function (main, { id, params }) {
       const lbl = e.target.nextElementSibling; if (lbl) lbl.textContent = mLabel(m);
     };
 
+    // الصور: تظهر وتُحفظ للجميع (حتى للاطلاع فقط أو بعد الاعتماد)
+    const phName = () => `إنجازات ${mLabel(ed.rec.data.month)}`;
+    $$(".sa-th", body).forEach(async (th) => {
+      const im = th.querySelector("img"); im.title = "اضغطي لحفظ الصورة";
+      im.onclick = () => savePhotos([th.dataset.pid], phName());
+      im.src = (await fileUrl(th.dataset.pid)) || "";
+    });
+    const sp = $("#sa-save-ph", body);
+    if (sp) sp.onclick = () => savePhotos(SHARED_ACH.sections.flatMap((x) => x.parts).filter((p) => p.photos).flatMap((p) => (ed.rec.data[p.key] || []).flatMap((r) => r.photos || [])), phName());
     if (!canFill) { // غير محدد من المشرف: يقرأ الملف ولا يعدّله
       $(".sa-top", body).insertAdjacentHTML("afterbegin", `<div class="alert" style="margin-bottom:10px"><span>تعبئة هذا الملف لمن يحددهم ${recSec ? "مشرف القسم" : "المشرف"}. يمكنك الاطلاع والطباعة فقط.</span></div>`);
       $$("input, select, textarea", body).forEach((x) => { x.disabled = true; });
@@ -229,7 +240,6 @@ export default async function (main, { id, params }) {
     $$(".sa-ph", body).forEach((box) => {
       const key = box.dataset.key, rid = box.dataset.id;
       $$(".sa-th", box).forEach(async (th) => {
-        th.querySelector("img").src = (await fileUrl(th.dataset.pid)) || "";
         th.querySelector(".sa-x").onclick = () => { ed.change((x) => { const r = x.data[key].find((y) => y.id === rid); if (r) r.photos = (r.photos || []).filter((p) => p !== th.dataset.pid); }, { immediate: true }); ed.redraw(); };
       });
       const inp = box.querySelector("input[type=file]");
