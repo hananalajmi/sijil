@@ -1,7 +1,7 @@
 // بناء التقارير المطبوعة من البيانات وفق القوالب الرسمية المرفقة.
 // كل دالة تستقبل "سياق" قابلاً للحفظ (يُحفظ كما هو كنسخة ثابتة عند الاعتماد) وتعيد تقريراً للمحرك.
 import { esc, fmtDate, dayName, yearLabel, WORK_DAYS, DAYS, MONTHS_EN, parseDate, addDays } from "../ui.js";
-import { TEACHER_VISIT, SCHOOL_VISIT, STATS, LOGOS, HEAD_LOGOS } from "../templates.js";
+import { TEACHER_VISIT, SCHOOL_VISIT, STATS, LOGOS, HEAD_LOGOS, NO_CENTER_LOGOS } from "../templates.js";
 import { fileUrl, logoSrc, G, termMasc } from "../store.js";
 
 export const val = (v) => esc(v ?? "");
@@ -30,7 +30,8 @@ export function trimImage(url) {
 export async function headLogos(ctx, kind) {
   const D = HEAD_LOGOS[kind] || {}, U = (ctx.guide?.head_logos ?? G().head_logos ?? {})[kind] || {};
   const one = async (k) => { const v = U[k] !== undefined ? U[k] : D[k]; return v && LOGOS[v] ? await logo(v) : ""; };
-  return { r: await one("r"), c: await one("c"), l: await one("l") };
+  const c = U.c !== undefined ? U.c : D.c;
+  return { r: await one("r"), c: NO_CENTER_LOGOS.includes(c) ? "" : await one("c"), l: await one("l") };
 }
 export const logoRow = (H, cls = "") => `<div class="hl-row ${cls}"><div class="hl-r">${H.r}</div><div class="hl-c">${H.c}</div><div class="hl-l">${H.l}</div></div>`;
 export async function logo(key, cls = "") { const u = await logoSrc(key); return u ? `<img class="logo ${cls}" src="${u}" alt="">` : ""; }

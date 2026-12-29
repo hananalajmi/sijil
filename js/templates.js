@@ -294,10 +294,12 @@ TEACHER_VISIT.sections.forEach((s) => s.items.forEach((label, i) => {
 }));
 
 // شعارات رأس كل نموذج (يمين / وسط / يسار): الافتراضي، ويغيّرها المستخدم من زر «الشعارات» في المعاينة ("" = بدون)
+// شعارات «الكويت…» (عاصمة الثقافة الإسلامية / كويت جديدة) أُلغيت من وسط رؤوس كل التقارير بطلب المشرفة
+export const NO_CENTER_LOGOS = ["stats_c", "new_kuwait"];
 export const HEAD_LOGOS = {
   teacher_visit: { label: "زيارة المعلم", r: "ministry_small", c: "", l: "directorate" },
-  school_visit: { label: "زيارة المدرسة", r: "ministry", c: "new_kuwait", l: "directorate" },
-  stats: { label: "الإحصائيات", r: "stats_r", c: "stats_c", l: "stats_l" },
+  school_visit: { label: "زيارة المدرسة", r: "ministry", c: "", l: "directorate" },
+  stats: { label: "الإحصائيات", r: "stats_r", c: "", l: "stats_l" },
   stats_practical: { label: "إحصائية الامتحان العملي", r: "stats_r", c: "", l: "stats_l" }, // بدون شعار الوسط («الكويت…»)
   department: { label: "بيانات الأقسام العلمية", r: "dep_r", c: "", l: "dep_l" },
   weekly_report: { label: "التقرير الأسبوعي", r: "science_guidance", c: "", l: "ministry_color" },
